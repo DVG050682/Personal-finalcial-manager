@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+
+# Datos financieros: nunca al repositorio
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/datos/

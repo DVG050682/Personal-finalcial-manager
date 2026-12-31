@@ -1,0 +1,223 @@
+# Diseño
+
+Estado: validado el 31/12/2026. Fases 1 y 2 implementadas.
+
+## 1. Análisis de los requisitos
+
+Lo que condiciona el diseño:
+
+| Requisito | Consecuencia |
+|---|---|
+| No duplicar, perder ni malinterpretar movimientos | Zona de revisión separada de los movimientos definitivos; nada pasa de una a otra sin confirmar |
+| Auditar cada movimiento | Cada movimiento enlaza con *todos* los documentos donde aparece, con su fila y texto original |
+| Precisión decimal | Importes guardados como enteros; los `float` se rechazan |
+| Muchos años de uso | Migraciones versionadas, con copia previa y vuelta atrás completa si fallan |
+| Tres idiomas | Códigos internos fijos (`food.supermarket`); el nombre visible es un dato aparte |
+| Privacidad | Todo en local. No se guarda el IBAN completo ni el número de tarjeta |
+
+Los puntos que admitían varias interpretaciones se resuelven en el apartado 4 y se resumen en el 9.
+
+## 2. Arquitectura
+
+Las dependencias van solo hacia abajo:
+
+```
+ui            PySide6. Pinta y recoge datos; no contiene reglas de negocio
+services      Casos de uso: personas y cuentas, categorías, ajustes, copias, arranque
+db            Modelos SQLAlchemy, tipos propios, auditoría y migraciones Alembic
+core          Enumerados, monedas, IBAN, rutas y errores. Sin dependencias
+importing     Lectura de extractos, formatos y duplicados. Lógica pura: ni base de datos ni ventanas
+i18n          Textos en JSON (es, en, zh). Lo usan ui y, más adelante, los informes
+```
+
+`services`, `db` y `core` no importan PySide6 (hay una prueba que lo vigila), así que se prueban sin abrir ventanas.
+Los errores previstos son `AppError("clave", datos)`: llevan una clave de traducción, no un texto en un idioma concreto.
+
+Módulos previstos, que se crearán en su fase y no antes:
+
+| Módulo | Fase | Contenido |
+|---|---|---|
+| `pfm/classification` | 3 | Reglas, establecimientos, IA, caché, bandeja de consultas |
+| `pfm/finance` | 4 y 5 | Totales, transferencias, prorrateo, reparto, presupuestos, calendario, comparador |
+| `pfm/reports` | 6 | Los tres Excel |
+| `pfm/ui/dashboard` | 7 | Gráficos |
+| `pfm/drive` | 8 | OAuth y sincronización |
+
+### Estructura de carpetas
+
+```
+personal_finance_manager/
+  main.py                   Arranque
+  pfm/core/                 enums, currencies, iban, paths, errors
+  pfm/db/                   engine, types, audit, migrate, seed
+  pfm/db/models/            accounts, imports, ledger, classification, planning, system
+  pfm/db/migrations/        Alembic (versions/0001_…)
+  pfm/services/             app, people, categories, settings, backups
+  pfm/i18n/locales/         es.json, en.json, zh.json
+  pfm/ui/                   ventana principal y páginas
+  tests/
+  docs/
+```
+
+Los datos **no** están en la carpeta del proyecto, sino en `%LOCALAPPDATA%\PersonalFinanceManager`: así no acaban en un
+repositorio ni en una carpeta sincronizada. La variable `PFM_DATA_DIR` permite usar otra, por ejemplo para pruebas.
+
+## 3. Modelo de base de datos
+
+Correspondencia con las tablas que pedías:
+
+| Tu propuesta | Tablas | Diferencia |
+|---|---|---|
+| Users | `users` | |
+| Accounts | `accounts`, `account_holders`, `banks` | Una cuenta puede tener varios titulares (conjunta) |
+| Cards | `cards` | Solo los 4 últimos dígitos |
+| ImportFiles | `import_files`, `bank_profiles` | |
+| ImportHistory | `import_batches`, `staged_transactions` | Una importación agrupa varios archivos. Sus filas se revisan en `staged_transactions` |
+| Transactions | `transactions`, `transaction_sources`, `transaction_shares` | Documentos de origen y reparto entre personas, aparte |
+| Categories | `categories`, `category_translations` | Una subcategoría es una categoría con `parent_id` |
+| Merchants | `merchants`, `merchant_aliases` | AMAZON PRIME y AMAZON EU son alias de Amazon |
+| ClassificationRules | `classification_rules` | |
+| RecurringExpenses | `recurring_expenses`, `scheduled_payments` | La segunda es el calendario de pagos |
+| Budgets | `budgets`, `budget_alerts` | |
+| Transfers | `transfers` | También une pagos de tarjeta y reembolsos |
+| AIClassificationCache | `ai_classification_cache` | |
+| Settings, AuditLog | `settings`, `audit_log` | |
+| (nuevas) | `exchange_rates`, `report_files` | Cambio de divisa; estado de cada Excel y su copia en Drive |
+
+### Relaciones principales
+
+```mermaid
+erDiagram
+    users }o--o{ accounts : "account_holders"
+    banks ||--o{ accounts : ""
+    accounts ||--o{ cards : "se liquida en"
+    users ||--o{ cards : "titular"
+    import_batches ||--o{ import_files : "agrupa"
+    import_files ||--o{ staged_transactions : "filas por revisar"
+    staged_transactions |o--o| transactions : "se convierte en"
+    transactions ||--o{ transaction_sources : "aparece en"
+    import_files ||--o{ transaction_sources : ""
+    accounts ||--o{ transactions : ""
+    cards |o--o{ transactions : ""
+    categories |o--o{ transactions : ""
+    categories |o--o{ categories : "subcategorías"
+    merchants |o--o{ transactions : ""
+    transactions ||--o{ transaction_shares : "reparto"
+    users ||--o{ transaction_shares : ""
+    transactions ||--o{ transfers : "salida y entrada"
+    recurring_expenses ||--o{ scheduled_payments : "genera"
+    scheduled_payments |o--o| transactions : "pagado con"
+    categories |o--o{ budgets : ""
+```
+
+### Integridad
+
+- Claves foráneas activas en todas las conexiones. Lo que tiene movimientos no se puede borrar: se desactiva.
+- Un movimiento importado no se puede borrar físicamente; se anula (`voided_at`) y deja de contar.
+- Restricciones en la propia base: signo según el tipo de movimiento, fechas de periodo coherentes, porcentajes entre 0 y 100,
+  valores cerrados para los estados.
+- Un mismo documento (SHA-256) no puede constar como importado dos veces.
+- `audit_log` solo admite altas: dos disparadores impiden modificarlo o borrarlo.
+
+## 4. Decisiones de datos
+
+- **Importes.** SQLite no tiene tipo decimal y convertiría a coma flotante. Se guardan como enteros en diezmilésimas
+  (12,34 € → 123400) y en Python son `Decimal`. Las sumas en SQL son exactas. Un `float`, o más de 4 decimales, da error en
+  vez de redondearse en silencio.
+- **Signo.** Negativo sale, positivo entra. El tipo (`expense`, `income`, `transfer`, `card_payment`, `savings`,
+  `cash_withdrawal`, `refund`) decide si cuenta como gasto o ingreso.
+- **Tarjetas de crédito.** La compra se guarda con su tarjeta y es el gasto. El cargo mensual en la cuenta es `card_payment` y no
+  cuenta. `transfers` une ambos, con el periodo liquidado si el banco no da la contrapartida.
+- **Prorrateo.** El alquiler anual es un único movimiento de 12.000 € con un periodo (`accrual_start`, `accrual_end`). El gasto
+  normalizado se calcula a partir de él; no se crean movimientos ficticios.
+- **Gasto compartido.** Un único movimiento con filas de porcentaje en `transaction_shares`. Que sumen 100 lo comprobará el
+  servicio de la Fase 4, porque una restricción de SQLite no puede mirar varias filas.
+- **Vencido.** No se guarda: es un pago pendiente cuya fecha ya pasó. Guardarlo exigiría actualizarlo cada día.
+- **Presupuestos con vigencia.** Cambiar un presupuesto cierra el anterior y crea otro, de modo que los meses pasados se siguen
+  comparando con el que tenían.
+- **Saldo tras el movimiento** (`balance_after`), si el extracto lo trae. Es la mejor prueba para distinguir dos cafés idénticos
+  del mismo día de un duplicado, y sirve para comprobar que no falta ninguna fila.
+- **IBAN.** Se guarda una huella SHA-256, para reconocer la cuenta de un extracto, y los 4 últimos dígitos. La huella no es un
+  cifrado fuerte (un IBAN se puede adivinar por fuerza bruta): reduce la exposición, no la elimina.
+
+## 5. Sistema de importación
+
+Histórica y mensual comparten el mismo proceso. Cambian el valor de `import_batches.mode` y lo que se presenta en pantalla.
+
+```
+Archivos ─► SHA-256 ─► lector ─► perfil bancario ─► normalizar ─► staged_transactions
+                                                                         │
+                              duplicados, transferencias, categorías ◄───┘
+                                                                         │
+                         revisión del usuario ─► confirmar ─► transactions (una sola transacción SQL)
+```
+
+Estados del lote: `review → confirmed` o `cancelled`. Los archivos se leen en memoria y se guardan de una vez, ya listos para
+revisar; por eso `reading` y `failed` no se usan. Solo puede haber una importación sin terminar.
+
+- **Sin PDF**, por decisión del usuario. Se leen xlsx, xls, ods, csv y txt; el formato se reconoce por el contenido, porque muchos
+  «.xls» de banco son en realidad HTML.
+- **Cuenta.** Se reconoce por el IBAN o la terminación de tarjeta escritos *antes* de la tabla. Solo se importa sin preguntar si
+  además ya se confirmó antes ese formato para esa cuenta.
+- **Columnas.** Solo se reconocen nombres exactos conocidos; el resto lo asigna el usuario. Si las fechas o los decimales se
+  pueden leer de dos maneras, se avisa.
+- **Cuadre de saldos.** Saldo anterior + importe = saldo. Los saltos se señalan con su fila.
+- **Tipo.** Por el signo: gasto o ingreso. Transferencias y pagos de tarjeta se marcan a mano hasta la Fase 4.
+- **Cierre inesperado.** Las filas revisadas están en `staged_transactions`, así que al volver a abrir se puede continuar o
+  cancelar. La confirmación es una sola transacción: se guarda entera o no se guarda nada.
+- **Mensual.** Solo se compara con los movimientos de esa cuenta en las fechas del extracto, ampliadas unos días. El histórico no
+  se vuelve a procesar.
+
+### Duplicados
+
+La huella (`fingerprint`) combina cuenta (o tarjeta de crédito), fecha, importe y concepto normalizado, tal como venían en el documento: si
+luego se corrigen, se sigue reconociendo. **No es única**: dos compras idénticas el
+mismo día son legítimas. Por eso se compara *cuántas* hay: si el extracto trae 2 y la base tiene 1, una es duplicada y la otra nueva.
+
+| Resultado | Cuándo |
+|---|---|
+| Confirmado | Mismo identificador bancario, cuenta e importe; o misma huella y mismo saldo posterior; o misma huella en un día cubierto por completo por ambos documentos |
+| Posible | Misma huella en el primer o último día de un extracto, sin saldo; mismo importe con pocos días de diferencia y concepto parecido; o coincide con un gasto manual o un pago previsto |
+| Nuevo | El resto |
+
+- Si el saldo inicial de un extracto es el final del anterior, son consecutivos y no se buscan repetidos entre ellos.
+- Un duplicado confirmado no crea movimiento, pero añade el documento a `transaction_sources`.
+- Un posible duplicado siempre lo decide el usuario, viendo ambos.
+- Si el banco cambió la fecha contable o el texto, se propone como **actualización** del movimiento existente.
+
+## 6. Riesgos técnicos
+
+| Riesgo | Medida |
+|---|---|
+| Los PDF bancarios no tienen un formato común y cambian sin aviso | Perfiles por banco. Cuadrar saldo inicial + movimientos = saldo final. Recomendar CSV o Excel si el banco los ofrece |
+| El OCR confunde cifras (1/7, 3/8) | Todo lo leído por OCR queda marcado para revisar y no se confirma en bloque |
+| `1.234,56` frente a `1,234.56`; `03/04` frente a `04/03` | El formato pertenece al perfil bancario; si es ambiguo, se pregunta |
+| Conceptos con datos personales (Bizum, transferencias) hacia la IA | Anonimizar antes de enviar. Las transferencias entre personas no se envían |
+| Migración fallida | Copia previa, transacción única y comprobación de claves foráneas antes de confirmar |
+| Avería del disco | Las copias automáticas están en el mismo disco. Hay que usar «Guardar copia en…» hacia un disco externo |
+| La base no está cifrada | Quien acceda a tu sesión de Windows puede leerla. Ver mejoras |
+| Python 3.14 es reciente | Las dependencias de la Fase 1 funcionan. Las de cada fase se comprobarán al empezarla |
+| Licencia AGPL de PyMuPDF | Sin problema para uso propio. Obliga a publicar el código si se distribuye el programa |
+| Dos personas editando los Excel en Drive | Los Excel son de solo salida: lo que se escriba en ellos se perderá al actualizarlos |
+
+## 7. Mejoras propuestas (no implementadas)
+
+1. ~~Cuadre de saldos al importar.~~ Hecho en la Fase 2.
+2. **Dividir una compra en varias categorías** (un ticket de Amazon con ropa y electrónica). Requiere una tabla más.
+3. **Cifrado de la base** con SQLCipher. Si se pierde la contraseña, se pierden los datos.
+4. **Unir a dos personas en dos ordenadores** queda fuera del diseño: la base es local y de un solo equipo. Tu pareja verá los informes.
+
+## 8. Reglas permanentes
+
+- El esquema solo cambia con migraciones nuevas; las publicadas no se editan.
+- Los cambios de datos auditados pasan por la sesión ORM. Las operaciones masivas (`update()`, `delete()`) no dejan registro.
+- Dividir y repartir importes se hace en Python con `Decimal`, nunca en SQL.
+- Los registros (`logs/`) no contienen conceptos ni importes.
+
+## 9. Decisiones validadas por el usuario
+
+1. La compra con tarjeta de crédito cuenta como gasto **en la fecha de la compra**, no en la del cargo mensual.
+2. Los movimientos importados se anulan, pero no se borran.
+3. He añadido una categoría **Ingresos** (nómina, prestaciones, intereses, otros), que no estaba en tu lista.
+4. El tercer Excel figura como `Finanzen_ZH.xlsx`, pero *Finanzen* es alemán. Se llamará `Finances_ZH.xlsx`.
+5. Los extractos se importan en Excel; no hace falta PDF.
