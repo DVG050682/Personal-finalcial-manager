@@ -38,7 +38,8 @@ def test_enums_are_translated():
     for group, enum in (("account_type", enums.AccountType), ("card_type", enums.CardType),
                         ("transaction_type", enums.TransactionType), ("duplicate", enums.DuplicateStatus),
                         ("decision", enums.StagedDecision), ("classification", enums.ClassificationStatus),
-                        ("batch_status", enums.BatchStatus), ("import_mode", enums.ImportMode), ("field", FIELDS),
+                        ("batch_status", enums.BatchStatus), ("category_kind", enums.CategoryKind),
+                        ("rule_match", enums.RuleMatch), ("rule_origin", enums.RuleOrigin), ("import_mode", enums.ImportMode), ("field", FIELDS),
                         ("date_order", DATE_ORDERS), ("backup_reason", ("auto", "manual", "migration", "restore", "import"))):
         assert {f"{group}.{v}" for v in enum} <= keys
 
@@ -56,6 +57,6 @@ def test_languages():
 
 def test_layers():
     """Los datos y la lógica no dependen de la interfaz."""
-    for folder in ("core", "db", "services", "importing", "i18n"):
+    for folder in ("core", "db", "services", "importing", "classification", "i18n"):
         for file in (ROOT / "pfm" / folder).rglob("*.py"):
             assert not re.search(r"PySide6|\bui\b", file.read_text("utf-8")), file

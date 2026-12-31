@@ -1,6 +1,6 @@
 # Diseño
 
-Estado: validado el 31/12/2026. Fases 1 y 2 implementadas.
+Estado: validado el 31/12/2026. Fases 1 a 3 implementadas.
 
 ## 1. Análisis de los requisitos
 
@@ -26,6 +26,7 @@ ui            PySide6. Pinta y recoge datos; no contiene reglas de negocio
 services      Casos de uso: personas y cuentas, categorías, ajustes, copias, arranque
 db            Modelos SQLAlchemy, tipos propios, auditoría y migraciones Alembic
 core          Enumerados, monedas, IBAN, rutas y errores. Sin dependencias
+classification Reglas, anonimización y cliente de la IA. Lógica pura
 importing     Lectura de extractos, formatos y duplicados. Lógica pura: ni base de datos ni ventanas
 i18n          Textos en JSON (es, en, zh). Lo usan ui y, más adelante, los informes
 ```
@@ -37,7 +38,6 @@ Módulos previstos, que se crearán en su fase y no antes:
 
 | Módulo | Fase | Contenido |
 |---|---|---|
-| `pfm/classification` | 3 | Reglas, establecimientos, IA, caché, bandeja de consultas |
 | `pfm/finance` | 4 y 5 | Totales, transferencias, prorrateo, reparto, presupuestos, calendario, comparador |
 | `pfm/reports` | 6 | Los tres Excel |
 | `pfm/ui/dashboard` | 7 | Gráficos |
@@ -184,6 +184,20 @@ mismo día son legítimas. Por eso se compara *cuántas* hay: si el extracto tra
 - Un duplicado confirmado no crea movimiento, pero añade el documento a `transaction_sources`.
 - Un posible duplicado siempre lo decide el usuario, viendo ambos.
 - Si el banco cambió la fecha contable o el texto, se propone como **actualización** del movimiento existente.
+
+## 5 bis. Clasificación
+
+`classify_pending()` solo toca lo que está sin clasificar. Orden: reglas del usuario, aprendidas, categoría habitual del
+establecimiento, reglas de partida, respuestas de la IA guardadas. Dentro de cada grupo: exacta, establecimiento, palabra (la más
+larga) y expresión regular. Nada cambia lo que ha decidido el usuario.
+
+- **Clave del concepto** (`concept_key`): el concepto sin números ni prefijos del banco. «COMPRA TARJ 5402 BAR SOL 12» y «BAR SOL 7»
+  son lo mismo, así que se pregunta una vez y se aprende una regla exacta. Los genéricos («BIZUM») no se aprenden.
+- **Amazon y similares** se reconocen como establecimiento, pero sin categoría: venden de todo y elegir sería inventar.
+- **IA.** `anonymize()` decide qué puede salir, y devuelve `None` si nada. La red va en otro hilo; la base, siempre en el principal.
+  Cada respuesta se guarda en `ai_classification_cache` y no se vuelve a preguntar mientras no cambien las categorías activas.
+  Por debajo de la seguridad mínima (80 %) queda ambigua y como sugerencia: decide el usuario.
+- **Clave de API** en el Administrador de credenciales, nunca en la base, las copias ni los registros.
 
 ## 6. Riesgos técnicos
 

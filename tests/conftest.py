@@ -2,6 +2,7 @@ import os
 from datetime import date
 from decimal import Decimal
 
+import keyring
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -10,6 +11,16 @@ from pfm.core.enums import AccountType, Origin, Ownership, TransactionType
 from pfm.core.paths import DataPaths
 from pfm.db.models import Transaction
 from pfm.services.app import App
+
+
+@pytest.fixture(autouse=True)
+def vault(monkeypatch):
+    """Sustituye al Administrador de credenciales: las pruebas no leen ni escriben claves de verdad."""
+    saved = {}
+    monkeypatch.setattr(keyring, "get_password", lambda service, name: saved.get(name))
+    monkeypatch.setattr(keyring, "set_password", lambda service, name, value: saved.update({name: value}))
+    monkeypatch.setattr(keyring, "delete_password", lambda service, name: saved.pop(name, None))
+    return saved
 
 
 @pytest.fixture

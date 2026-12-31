@@ -6,8 +6,10 @@ from ..core.paths import DataPaths
 from ..db import migrate
 from ..db.engine import Database
 from ..db.seed import seed_categories
+from ..db.seed_rules import seed_rules
 from .backups import MIGRATION, BackupService, check_database
 from .categories import CategoryService
+from .classification import ClassificationService
 from .imports import ImportService
 from .movements import MovementService
 from .people import PeopleService
@@ -35,6 +37,7 @@ class App:
             migrate.upgrade(db.engine)
             with db.session() as s:
                 seed_categories(s)
+                seed_rules(s)
         except BaseException:
             db.close()
             raise
@@ -42,9 +45,10 @@ class App:
         self.settings = SettingsService(db)
         self.people = PeopleService(db)
         self.categories = CategoryService(db)
+        self.classification = ClassificationService(db, self.settings)
         self.movements = MovementService(db)
         self.statements = StatementService(db)
-        self.imports = ImportService(db, self.backups, self.statements)
+        self.imports = ImportService(db, self.backups, self.statements, self.classification)
         if revision is not None:
             try:
                 self.backups.daily(self.settings.get("backup_keep"))

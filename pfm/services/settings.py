@@ -1,17 +1,22 @@
 """Ajustes generales, con valor por defecto y validación."""
 from typing import Any
 
+from ..classification.ai import MODELS
 from ..core.currencies import CURRENCIES
 from ..core.errors import AppError
 from ..db.engine import Database
 from ..db.models import Setting
 from ..db.seed import LANGUAGES
 
-DEFAULTS: dict[str, Any] = {"language": "es", "currency": "EUR", "backup_keep": 30}
+DEFAULTS: dict[str, Any] = {"language": "es", "currency": "EUR", "backup_keep": 30, "ai_enabled": False,
+                            "ai_model": MODELS[0], "ai_confidence": 80}
 VALID = {
     "language": lambda v: v in LANGUAGES,
     "currency": lambda v: v in CURRENCIES,
     "backup_keep": lambda v: type(v) is int and 5 <= v <= 365,
+    "ai_enabled": lambda v: type(v) is bool,
+    "ai_model": lambda v: v in MODELS,
+    "ai_confidence": lambda v: type(v) is int and 50 <= v <= 100,
 }
 
 

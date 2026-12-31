@@ -4,8 +4,10 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QListWidget, QMainWindo
 from ..i18n import language, set_language, tr
 from ..services.app import App
 from .accounts_page import AccountsPage
+from .ai_runner import AIRunner
 from .backups_page import BackupsPage
 from .categories_page import CategoriesPage
+from .classify_page import ClassifyPage
 from .home_page import HomePage
 from .import_page import ImportPage
 from .movements_page import MovementsPage
@@ -30,12 +32,14 @@ def apply_language(code: str) -> None:
 
 
 class MainWindow(QMainWindow):
-    PAGES = (("home", HomePage), ("import", ImportPage), ("movements", MovementsPage), ("accounts", AccountsPage),
-             ("categories", CategoriesPage), ("backups", BackupsPage), ("settings", SettingsPage))
+    PAGES = (("home", HomePage), ("import", ImportPage), ("classify", ClassifyPage), ("movements", MovementsPage),
+             ("accounts", AccountsPage), ("categories", CategoriesPage), ("backups", BackupsPage), ("settings", SettingsPage))
 
     def __init__(self, app: App):
         super().__init__()
         self.app = app
+        self.ai = AIRunner(app)
+        self.ai.finished.connect(self.on_ai)
         self.resize(1240, 760)
         self.setMinimumSize(860, 540)
         self.build("home")
@@ -55,6 +59,8 @@ class MainWindow(QMainWindow):
         # Con un temporizador: la página que avisa no puede destruirse mientras atiende su propio botón.
         self.pages["settings"].language_changed.connect(lambda: QTimer.singleShot(0, lambda: self.reload("settings")))
         self.pages["backups"].restored.connect(lambda: QTimer.singleShot(0, lambda: self.reload("backups")))
+        self.pages["import"].started.connect(self.ai.start)
+        self.pages["classify"].ask_ai.connect(self.ai.start)
         self.nav.currentRowChanged.connect(self.show_page)
         central = QWidget()
         layout = QHBoxLayout(central)
@@ -68,6 +74,13 @@ class MainWindow(QMainWindow):
     def show_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
         self.stack.currentWidget().refresh()
+
+    def on_ai(self, count: int, error: str) -> None:
+        """La consulta termina cuando termina: se refresca la página en la que esté el usuario."""
+        self.pages["classify"].show_result(count, error)
+        page = self.stack.currentWidget()
+        if page is self.pages["classify"] or (page is self.pages["import"] and count):
+            page.refresh()
 
     def reload(self, page: str) -> None:
         apply_language(self.app.settings.get("language"))

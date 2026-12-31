@@ -110,9 +110,9 @@ class ReviewPanel(QWidget):
         for type_ in TransactionType:
             self._action(self.menus["set_type"], tr(f"transaction_type.{type_}"),
                          lambda ids, t=type_: imports.set_type(ids, t))
-        for category in tree:
+        for category in (c for c in tree if c.active):
             submenu = self.menus["set_category"].addMenu(category.name)
-            for node in (category, *category.children):
+            for node in (category, *(c for c in category.children if c.active)):
                 self._action(submenu, node.name, lambda ids, n=node.id: imports.set_category(ids, n))
         self._action(self.menus["set_category"], tr("review.no_category"), lambda ids: imports.set_category(ids, None))
         for text, account, card in owners(self.app):

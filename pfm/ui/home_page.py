@@ -17,7 +17,7 @@ class HomePage(QWidget):
         layout.addWidget(self.warning)
         cards = QHBoxLayout()
         self.figures = {}
-        for name in ("people", "accounts", "cards", "movements"):
+        for name in ("people", "accounts", "cards", "movements", "unclassified"):
             frame = QFrame()
             frame.setObjectName("card")
             column = QVBoxLayout(frame)
@@ -28,7 +28,7 @@ class HomePage(QWidget):
         layout.addLayout(cards)
         layout.addSpacing(8)
         layout.addWidget(label(tr("home.steps"), "subtitle"))
-        self.steps = {name: label("") for name in ("people", "accounts", "cards", "import")}
+        self.steps = {name: label("") for name in ("people", "accounts", "cards", "import", "classify")}
         for step in self.steps.values():
             layout.addWidget(step)
         layout.addSpacing(8)
@@ -39,11 +39,14 @@ class HomePage(QWidget):
     def refresh(self) -> None:
         people = self.app.people
         counts = {"people": sum(u.active for u in people.users()), "accounts": sum(a.active for a in people.accounts()),
-                  "cards": sum(c.active for c in people.cards()), "movements": people.transaction_count()}
+                  "cards": sum(c.active for c in people.cards()), "movements": people.transaction_count(),
+                  "unclassified": self.app.classification.pending_count()}
         for name, figure in self.figures.items():
             figure.setText(str(counts[name]))
         for name, step in self.steps.items():
-            step.setText(f"{'✔' if counts['movements' if name == 'import' else name] else '○'}  {tr(f'home.step_{name}')}")
+            done = counts["movements"] and not counts["unclassified"] if name == "classify" else \
+                counts["movements" if name == "import" else name]
+            step.setText(f"{'✔' if done else '○'}  {tr(f'home.step_{name}')}")
         backups = self.app.backups.list()
         self.backup.setText(tr("home.last_backup", when=format_datetime(backups[0].created_at)) if backups
                             else tr("home.no_backup"))

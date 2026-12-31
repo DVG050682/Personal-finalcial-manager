@@ -1,57 +1,31 @@
-"""Formularios de personas, cuentas y tarjetas. Si los datos no valen, el formulario sigue abierto."""
+"""Formularios de personas, cuentas y tarjetas."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLineEdit, QListWidget,
-                               QListWidgetItem, QWidget)
+from PySide6.QtWidgets import QComboBox, QLineEdit, QListWidget, QListWidgetItem, QWidget
 
 from ..core.currencies import CURRENCIES
 from ..core.enums import AccountType, CardType
 from ..db.models import Account, Card, User
 from ..i18n import tr
 from ..services.app import App
-from .common import attempt, label
+from .common import label
+from .forms import Form, combo
 
 
-class _Form(QDialog):
+class _Form(Form):
     def __init__(self, parent: QWidget, app: App, title: str, name: str):
-        super().__init__(parent)
-        self.app = app
-        self.setWindowTitle(title)
-        self.setMinimumWidth(460)
-        self.form = QFormLayout(self)
-        self.form.setSpacing(12)
+        super().__init__(parent, app, title)
         self.name = QLineEdit(name)
         self.name.setMaxLength(80)
         self.form.addRow(tr("common.name"), self.name)
 
-    def add_buttons(self) -> None:
-        buttons = QDialogButtonBox()
-        save = buttons.addButton(tr("common.save"), QDialogButtonBox.ButtonRole.AcceptRole)
-        save.setProperty("primary", True)
-        buttons.addButton(tr("common.cancel"), QDialogButtonBox.ButtonRole.RejectRole)
-        buttons.accepted.connect(lambda: attempt(self, self.save) and self.accept())
-        buttons.rejected.connect(self.reject)
-        self.form.addRow(buttons)
-
     def bank_field(self, current: str) -> QComboBox:
-        combo = QComboBox()
-        combo.setEditable(True)
-        combo.setMinimumHeight(32)
-        combo.addItems([b.name for b in self.app.people.banks()])
-        combo.setCurrentText(current)
-        combo.lineEdit().setMaxLength(80)
-        return combo
-
-    def save(self) -> None:
-        raise NotImplementedError
-
-
-def _combo(options: list[tuple[str, object]], current: object) -> QComboBox:
-    combo = QComboBox()
-    combo.setMinimumHeight(32)
-    for text, value in options:
-        combo.addItem(text, value)
-    combo.setCurrentIndex(max(0, [v for _, v in options].index(current) if current is not None else 0))
-    return combo
+        field = QComboBox()
+        field.setEditable(True)
+        field.setMinimumHeight(32)
+        field.addItems([b.name for b in self.app.people.banks()])
+        field.setCurrentText(current)
+        field.lineEdit().setMaxLength(80)
+        return field
 
 
 class UserDialog(_Form):
@@ -69,9 +43,9 @@ class AccountDialog(_Form):
         super().__init__(parent, app, tr("accounts.tab_accounts"), account.name if account else "")
         self.account_id = account.id if account else None
         holder_ids = {h.id for h in account.holders} if account else set()
-        self.type = _combo([(tr(f"account_type.{t}"), t) for t in AccountType], account.type if account else None)
+        self.type = combo([(tr(f"account_type.{t}"), t) for t in AccountType], account.type if account else None)
         self.bank = self.bank_field(account.bank.name if account and account.bank else "")
-        self.currency = _combo([(c, c) for c in CURRENCIES],
+        self.currency = combo([(c, c) for c in CURRENCIES],
                                account.currency if account else app.settings.get("currency"))
         self.holders = QListWidget()
         self.holders.setObjectName("choices")
@@ -104,10 +78,10 @@ class CardDialog(_Form):
     def __init__(self, parent: QWidget, app: App, card: Card | None = None):
         super().__init__(parent, app, tr("accounts.tab_cards"), card.name if card else "")
         self.card_id = card.id if card else None
-        self.type = _combo([(tr(f"card_type.{t}"), t) for t in CardType], card.type if card else None)
-        self.account = _combo([(a.name, a.id) for a in app.people.accounts()
+        self.type = combo([(tr(f"card_type.{t}"), t) for t in CardType], card.type if card else None)
+        self.account = combo([(a.name, a.id) for a in app.people.accounts()
                                if a.active or (card and a.id == card.account_id)], card.account_id if card else None)
-        self.holder = _combo([(u.name, u.id) for u in app.people.users()
+        self.holder = combo([(u.name, u.id) for u in app.people.users()
                               if u.active or (card and u.id == card.holder_id)], card.holder_id if card else None)
         self.bank = self.bank_field(card.bank.name if card and card.bank else "")
         self.bank.lineEdit().setPlaceholderText(tr("accounts.card_bank_help"))

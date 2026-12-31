@@ -10,16 +10,17 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..core.currencies import CURRENCIES
-from ..core.enums import (BatchStatus, CardType, ClassificationStatus, DuplicateStatus, ImportFileStatus, ImportMode,
+from ..core.enums import (BatchStatus, CardType, DuplicateStatus, ImportFileStatus, ImportMode,
                           Origin, Ownership, StagedDecision, TransactionType)
 from ..core.errors import AppError
 from ..db.engine import Database
-from ..db.models import (Account, Card, Category, ImportBatch, ImportFile, StagedTransaction, Transaction,
+from ..db.models import (Account, Card, ImportBatch, ImportFile, StagedTransaction, Transaction,
                          TransactionSource)
 from ..db.types import utc_now
 from ..importing.duplicates import WINDOW, Entry, Statement, find_duplicates, fingerprint
 from ..importing.extract import Extraction, normalized_concept
 from .backups import IMPORT, BackupService
+from .classification import ClassificationService
 from .statements import Draft, StatementService
 
 log = logging.getLogger(__name__)
@@ -44,8 +45,10 @@ def _sign_fits(type_: TransactionType, amount: Decimal) -> bool:
 
 
 class ImportService:
-    def __init__(self, db: Database, backups: BackupService, statements: StatementService):
+    def __init__(self, db: Database, backups: BackupService, statements: StatementService,
+                 classification: ClassificationService):
         self._db, self._backups, self._statements = db, backups, statements
+        self._classification = classification
 
     # --- consultas -----------------------------------------------------------------------
     def open_batch(self) -> ImportBatch | None:
@@ -125,7 +128,9 @@ class ImportService:
                 self._stage(s, batch, draft, extraction)
             s.flush()
             self._analyze(s, batch.id)
-            return batch.id
+            batch_id = batch.id
+        self._classification.classify_pending()
+        return batch_id
 
     def _stage(self, s: Session, batch: ImportBatch, draft: Draft, extraction: Extraction) -> None:
         account = s.get(Account, draft.account_id)
@@ -276,12 +281,10 @@ class ImportService:
                 row.type = type_
 
     def set_category(self, ids: Iterable[int], category_id: int | None) -> None:
+        ids = list(ids)
         with self._db.session() as s:
-            if category_id is not None and s.get(Category, category_id) is None:
-                raise AppError("error.not_found")
-            for row in self._editable(s, ids)[1]:
-                row.category_id = category_id
-                row.classification_status = ClassificationStatus.USER if category_id else ClassificationStatus.PENDING
+            self._editable(s, ids)
+        self._classification.assign(StagedTransaction, ids, category_id)
 
     def decide(self, ids: Iterable[int], decision: StagedDecision) -> None:
         with self._db.session() as s:

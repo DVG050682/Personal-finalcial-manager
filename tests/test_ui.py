@@ -63,7 +63,7 @@ def test_whole_setup_through_dialogs(window, app, shown):
         "Nómina", "Banco Uno", "Cuenta corriente", "Ana", "EUR", "•••• 1332", "Activa"]
     assert page.cards.table.item(0, 1).text() == "Banco Uno"
     home = go(window, "home")
-    assert [f.text() for f in home.figures.values()] == ["1", "1", "1", "0"]
+    assert [f.text() for f in home.figures.values()] == ["1", "1", "1", "0", "0"]
 
 
 def test_editing_keeps_everything(window, app, account_id):

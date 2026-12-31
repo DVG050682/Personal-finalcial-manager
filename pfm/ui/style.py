@@ -10,6 +10,8 @@ QLabel#figure { font-size: 22pt; font-weight: 600; color: #1f7a6d; }
 QLabel#help { color: #52606d; }
 QLabel#warning { background: #fff3cd; border: 1px solid #f0d58c; border-radius: 6px; padding: 10px; }
 QFrame#card { background: white; border: 1px solid #dde3ea; border-radius: 8px; }
+QGroupBox { background: white; border: 1px solid #dde3ea; border-radius: 8px; margin-top: 26px; padding: 12px; }
+QGroupBox::title { subcontrol-origin: margin; font-weight: 600; padding: 0 2px 6px 0; }
 QTabWidget::pane { border: none; }
 QTabBar::tab { background: transparent; padding: 8px 18px; border-bottom: 3px solid transparent; }
 QTabBar::tab:selected { border-bottom-color: #1f7a6d; font-weight: 600; }
@@ -25,7 +27,8 @@ QPushButton[primary="true"]:disabled { background: #a9cdc8; border-color: #a9cdc
 QTableView::item { padding: 0 6px; }
 QTreeWidget::item { padding: 4px 0; }
 QLineEdit { background: white; border: 1px solid #c3ccd6; border-radius: 6px; padding: 6px; }
-QLineEdit:focus { border-color: #1f7a6d; }
+QPlainTextEdit { background: white; border: 1px solid #c3ccd6; border-radius: 6px; padding: 4px; }
+QLineEdit:focus, QPlainTextEdit:focus { border-color: #1f7a6d; }
 QTableView QLineEdit { border-radius: 0; padding: 0 4px; }
 QPushButton::menu-indicator { subcontrol-position: right center; right: 6px; }
 QComboBox QLineEdit { border: none; padding: 0; }

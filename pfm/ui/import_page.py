@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
 from ..core.errors import AppError
@@ -12,6 +13,8 @@ from .statement_dialog import SKIP, StatementDialog
 
 class ImportPage(QWidget):
     """Historial e inicio de importaciones o, si hay una sin terminar, su revisión."""
+
+    started = Signal()  # hay filas nuevas en revisión
 
     def __init__(self, app: App):
         super().__init__()
@@ -88,3 +91,4 @@ class ImportPage(QWidget):
             with busy():
                 self.app.imports.start(ready, errors)
                 self.refresh()
+            self.started.emit()

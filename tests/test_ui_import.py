@@ -62,11 +62,13 @@ def test_import_review_and_confirm(bank, window, choose, shown):  # noqa: F811
     select(panel, 1, 2)
     food = next(a for a in panel.menus["set_category"].actions() if a.text() == "Alimentación")
     next(a for a in food.menu().actions() if a.text() == "Cafeterías").trigger()
-    assert [panel.model.text(panel.rows[n], "category") for n in (1, 2, 3)] == ["Cafeterías", "Cafeterías", ""]
+    assert [panel.model.text(panel.rows[n], "category") for n in (1, 2, 3)] == ["Cafeterías"] * 3  # la 3 tiene el mismo concepto
     assert len(panel.selected()) == 2  # la selección se conserva
     panel.status.setCurrentIndex(panel.status.findData("unclassified"))
     panel.show_rows()
-    assert panel.model.rowCount() == 3
+    assert panel.model.rowCount() == 0  # las reglas de partida reconocen el resto
+    panel.status.setCurrentIndex(0)
+    panel.show_rows()
 
     select(panel, 0)
     panel.actions[1].click()  # no importar

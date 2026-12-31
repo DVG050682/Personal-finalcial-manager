@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para Windows que reunirá los gastos e ingresos de la familia en una base de datos local.
 
-**Versión 0.2.0.0 · Fase 2 de 9 (importación de extractos) · pendiente de probar con extractos reales.**
+**Versión 0.3.0.0 · Fase 3 de 9 (clasificación) · pendiente de probar con extractos reales.**
 
 ## Ejecutar
 
@@ -26,25 +26,39 @@ Para probar sin tocar tus datos, usa otra carpeta:
 
 Nada se guarda como movimiento hasta que confirmas. Si cierras a medias, la revisión sigue ahí al volver.
 
+## Clasificar
+
+1. Las reglas locales clasifican los comercios conocidos (Mercadona, Repsol, Netflix…) al importar, sin conexión.
+2. Lo demás espera en «Por clasificar». Eliges la categoría una vez y se recuerda. Nunca se muestra el importe.
+3. En «Categorías» puedes cambiar categorías, reglas y establecimientos.
+
+La IA es opcional, está apagada y cuesta dinero según el uso (cuenta de Anthropic propia). Para usarla, crea una clave en
+[platform.claude.com](https://platform.claude.com) e introdúcela en «Configuración». Se guarda en el Administrador de
+credenciales de Windows. Solo se envía el nombre del comercio sin números, por ejemplo `BAR PEPITO MADRID`, y la lista de
+categorías. Los conceptos de transferencias, Bizum, nóminas y otros que suelen llevar nombres no se envían. Un nombre de persona
+en otro tipo de concepto podría pasar el filtro: antes de una consulta manual se ve lo que se enviará; tras importar es automática.
+Opus 5.6 exige que Anthropic conserve las consultas 30 días.
+
 ## Qué hace hoy
 
 - Importa extractos de varios bancos, cuentas y meses a la vez, detecta los repetidos y comprueba que cuadre el saldo.
-- Consulta de los movimientos guardados, con el documento del que salió cada uno.
-
+- Consulta de los movimientos guardados, con el documento del que salió cada uno, y cambio de su categoría.
+- Clasificación por reglas, por lo aprendido de ti y, si la activas, por IA.
 - Personas, cuentas (también conjuntas y de efectivo) y tarjetas: añadir, editar, activar y desactivar.
-- Categorías iniciales en los tres idiomas, solo para consultar.
+- Categorías propias, además de las iniciales en los tres idiomas.
 - Copias de seguridad: una automática al día, manuales, en otro disco, y restauración.
 - Español, inglés y chino simplificado. Cambia al momento en Configuración.
 - Si la base está dañada al arrancar, ofrece restaurar la última copia y conserva el archivo dañado.
 
-Aún no clasifica solo (Fase 3) ni reconoce transferencias o pagos de tarjeta (Fase 4): se marcan a mano en la revisión.
-Por ahora, un movimiento ya guardado no se puede editar.
+Aún no reconoce transferencias ni pagos de tarjeta (Fase 4): se marcan a mano en la revisión.
+Por ahora, de un movimiento ya guardado solo se puede cambiar la categoría.
+La IA se ha probado con respuestas simuladas, no con una clave real.
 Las traducciones al inglés y al chino no las ha revisado una persona que hable esos idiomas.
 
 ## Dónde están los datos
 
 En `%LOCALAPPDATA%\PersonalFinanceManager`: `finance.sqlite`, `backups\` y `logs\`.
-Nada sale del ordenador. La base **no está cifrada**: la protege tu sesión de Windows.
+Nada sale del ordenador, salvo lo descrito arriba si activas la IA. La base **no está cifrada**: la protege tu sesión de Windows.
 Del IBAN se guardan una huella y los 4 últimos dígitos; de las tarjetas, solo los 4 últimos.
 
 ## Pruebas
@@ -64,7 +78,7 @@ Para cambiar el esquema, modifica los modelos y crea una migración. Revísala a
 |---|---|---|
 | 1 | Arquitectura y base de datos | Hecha y validada |
 | 2 | Importación | Hecha; probada solo con extractos inventados |
-| 3 | Clasificación | |
+| 3 | Clasificación | Hecha; IA sin probar con el servicio real |
 | 4 | Motor financiero | |
 | 5 | Análisis | |
 | 6 | Excel | |

@@ -1,9 +1,12 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QHeaderView, QLineEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QLineEdit, QVBoxLayout, QWidget
 
+from ..core.errors import AppError
+from ..db.models import Transaction
 from ..i18n import language, tr
 from ..services.app import App
-from .common import attempt, fill, format_amount, format_date, label, table
+from .classify_dialog import CategoryPicker
+from .common import attempt, button, fill, format_amount, format_date, label, show_error, table
 
 
 class MovementsPage(QWidget):
@@ -25,9 +28,12 @@ class MovementsPage(QWidget):
             combo.setMinimumHeight(32)
             combo.activated.connect(self.show_rows)
             row.addWidget(combo, 1)
+        self.recategorize = button(tr("movements.set_category"), self.on_category)
+        row.addWidget(self.recategorize)
         layout.addLayout(row)
         self.table = table([tr("field.date"), tr("field.concept"), tr("field.amount"), tr("field.currency"),
                             tr("review.account"), tr("review.type"), tr("review.category")])
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -61,12 +67,25 @@ class MovementsPage(QWidget):
         self.help.setText(tr("movements.help", count=len(self.items)))
         fill(self.table, [[format_date(t.operation_date), t.original_concept, format_amount(t.amount), t.currency,
                            cards.get(t.card_id) or accounts[t.account_id], tr(f"transaction_type.{t.type}"),
-                           categories.get(t.category_id) or tr("classification.pending")] for t in self.items])
+                           categories.get(t.category_id) or tr(f"classification.{t.classification_status}")] for t in self.items])
         for row in range(len(self.items)):
             self.table.item(row, 2).setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.show_sources()
 
     def show_sources(self) -> None:
         rows = self.table.selectionModel().selectedRows()
-        files = self.app.movements.sources(self.items[rows[0].row()].id) if rows else []
+        self.recategorize.setEnabled(bool(rows))
+        files = self.app.movements.sources(self.items[rows[0].row()].id) if len(rows) == 1 else []
         self.sources.setText(tr("movements.sources", files="; ".join(f"{n} ({p})" for n, p in files)) if files else "")
+
+    def on_category(self) -> None:
+        chosen = [self.items[i.row()] for i in self.table.selectionModel().selectedRows()]
+        kinds = {"income" if t.type == "income" else "expense" for t in chosen}
+        if len(kinds) != 1:
+            show_error(self, AppError("classify.same_kind"))
+            return
+        concepts = list(dict.fromkeys(t.original_concept for t in chosen))
+        dialog = CategoryPicker(self, self.app, kinds.pop(), concepts, chosen[0].category_id)
+        if dialog.exec() and attempt(self, lambda: self.app.classification.assign(
+                Transaction, [t.id for t in chosen], dialog.category.value(), dialog.remember.isChecked())):
+            self.show_rows()
