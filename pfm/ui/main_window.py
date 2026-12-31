@@ -6,6 +6,7 @@ from ..services.app import App
 from .accounts_page import AccountsPage
 from .ai_runner import AIRunner
 from .backups_page import BackupsPage
+from .budgets_page import BudgetsPage
 from .categories_page import CategoriesPage
 from .classify_page import ClassifyPage
 from .analysis_page import AnalysisPage
@@ -36,7 +37,7 @@ def apply_language(code: str) -> None:
 
 class MainWindow(QMainWindow):
     PAGES = (("home", HomePage), ("import", ImportPage), ("classify", ClassifyPage), ("movements", MovementsPage),
-             ("links", LinksPage), ("payments", PaymentsPage), ("analysis", AnalysisPage),
+             ("links", LinksPage), ("payments", PaymentsPage), ("budgets", BudgetsPage), ("analysis", AnalysisPage),
              ("accounts", AccountsPage), ("categories", CategoriesPage), ("backups", BackupsPage), ("settings", SettingsPage))
 
     def __init__(self, app: App):

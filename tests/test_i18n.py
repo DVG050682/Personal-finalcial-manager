@@ -9,6 +9,7 @@ from pfm.db.seed import LANGUAGES as SEEDED
 from pfm.finance.totals import Basis
 from pfm.importing.layout import FIELDS
 from pfm.importing.values import DATE_ORDERS
+from pfm.services.calendar import PaymentState
 from pfm.i18n import LANGUAGES, set_language, texts, tr
 
 ROOT = Path(__file__).parent.parent
@@ -41,7 +42,8 @@ def test_enums_are_translated():
                         ("decision", enums.StagedDecision), ("classification", enums.ClassificationStatus),
                         ("batch_status", enums.BatchStatus), ("category_kind", enums.CategoryKind),
                         ("rule_match", enums.RuleMatch), ("ownership", enums.Ownership), ("link_status", enums.LinkStatus),
-                        ("link_kind", enums.LinkKind), ("frequency", enums.FrequencyUnit), ("basis", Basis), ("rule_origin", enums.RuleOrigin), ("import_mode", enums.ImportMode), ("field", FIELDS),
+                        ("link_kind", enums.LinkKind), ("frequency", enums.FrequencyUnit), ("basis", Basis),
+                        ("budget_period", enums.BudgetPeriod), ("payment_state", PaymentState), ("rule_origin", enums.RuleOrigin), ("import_mode", enums.ImportMode), ("field", FIELDS),
                         ("date_order", DATE_ORDERS), ("backup_reason", ("auto", "manual", "migration", "restore", "import"))):
         assert {f"{group}.{v}" for v in enum} <= keys
 

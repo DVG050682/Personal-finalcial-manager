@@ -7,8 +7,10 @@ from sqlalchemy.orm import selectinload
 from ..core.currencies import CURRENCIES
 from ..core.enums import AccountType, LinkStatus, Ownership
 from ..db.engine import Database
-from ..db.models import Account, ExchangeRate, Transaction, Transfer, User
+from ..db.models import (Account, Category, ExchangeRate, Merchant, ScheduledPayment, Transaction, Transfer, User)
+from ..finance.periods import month_of
 from ..finance.totals import Basis, Fact, Movement, Scope, facts
+from .categories import category_name
 from .rates import Converter
 from .settings import SettingsService
 
@@ -26,6 +28,33 @@ class Ledger:
 
     def facts(self, scope: Scope = Scope(), basis: Basis = Basis.REAL) -> list[Fact]:
         return facts(self.movements, scope, basis, self.places)
+
+
+@dataclass
+class Snapshot:
+    """Todo lo que necesita un informe, leído de una vez para que sea coherente."""
+    ledger: Ledger
+    names: dict[int, str]  # categorías, en el idioma pedido
+    parents: dict[int, int]
+    merchants: dict[int, str]
+    users: dict[int, str]
+    recurring: set[int]  # movimientos de gastos recurrentes
+
+    @property
+    def active(self) -> set[tuple[int, int]]:
+        """Meses con algún movimiento real."""
+        return {month_of(m.day) for m in self.ledger.movements}
+
+    @property
+    def years(self) -> list[int]:
+        return sorted({y for y, _ in self.active}, reverse=True)
+
+    def full_name(self, category_id: int | None) -> str | None:
+        """«Alimentación / Supermercado»."""
+        if category_id is None:
+            return None
+        parent = self.parents.get(category_id)
+        return f"{self.names[parent]} / {self.names[category_id]}" if parent else self.names[category_id]
 
 
 class FinanceService:
@@ -53,6 +82,17 @@ class FinanceService:
                     self._shares(t, account, everyone), (t.accrual_start, t.accrual_end) if t.accrual_start else None,
                     account.type in (AccountType.SAVINGS, AccountType.INVESTMENT), t.id in linked))
         return result
+
+    def snapshot(self, language: str) -> Snapshot:
+        ledger = self.ledger()
+        with self._db.session() as s:
+            categories = s.scalars(select(Category).options(selectinload(Category.translations))).all()
+            return Snapshot(
+                ledger, {c.id: category_name(c, language) for c in categories},
+                {c.id: c.parent_id for c in categories if c.parent_id},
+                dict(s.execute(select(Merchant.id, Merchant.name)).all()), dict(s.execute(select(User.id, User.name)).all()),
+                set(s.scalars(select(ScheduledPayment.transaction_id).where(ScheduledPayment.recurring_id.is_not(None),
+                                                                            ScheduledPayment.transaction_id.is_not(None)))))
 
     @staticmethod
     def _shares(t: Transaction, account: Account, everyone: list[int]) -> tuple:

@@ -2,12 +2,17 @@
 from datetime import date, timedelta
 from decimal import Decimal as D
 
+import pytest
 from PySide6.QtCore import QDate
 from PySide6.QtWidgets import QDialog
+from test_analysis import two_years  # noqa: F401
 from test_ledger import get, put
 from test_ui import go, shown, window  # noqa: F401
 
+from pfm.core.errors import AppError
 from pfm.i18n import tr
+from pfm.ui.budgets_page import BudgetDialog
+from pfm.ui.calendar_tab import PaidDialog, PaymentDialog
 from pfm.ui.movement_dialogs import MovementDialog, OwnerDialog
 from pfm.ui.payments_page import RecurringDialog, rhythm
 from pfm.ui.rates_dialog import RatesDialog
@@ -85,6 +90,7 @@ def test_recurring(window, app, account_id, monkeypatch, shown):  # noqa: F811
     for n in range(5):
         put(app, account_id, "GIMNASIO SOL", "-30", first + timedelta(days=30 * n))
     page = go(window, "payments")
+    page.tabs.setCurrentWidget(page.recurring)
     monkeypatch.setattr(QDialog, "exec", lambda d: d.save() or 1)
     page.recurring.on_find()
     assert "GIMNASIO SOL" in shown[0] and cells(page.recurring.table, 0)[:3] == ["Gimnasio Sol", "30,00 EUR", "cada mes"]
@@ -105,10 +111,11 @@ def test_analysis(window, app, account_id):  # noqa: F811
     put(app, account_id, "ALQUILER", "-12000", date(2026, 1, 5), accrual_start=date(2026, 1, 1), accrual_end=date(2026, 12, 31))
     put(app, account_id, "NOMINA", "2000", date(2026, 1, 5))
     page = go(window, "home") and go(window, "analysis")
-    assert cells(page.months, 0)[:4] == ["Enero", "2.000,00", "12.000,00", "-10.000,00"]
+    months = page.summary.months
+    assert cells(months, 0)[:4] == ["Enero", "2.000,00", "12.000,00", "-10.000,00"]
     page.basis.setCurrentIndex(1)
     page.show_data()
-    assert cells(page.months, 0)[2:5] == ["1.000,00", "1.000,00", "50 %"] and cells(page.months, 12)[2] == "12.000,00"
+    assert cells(months, 0)[2:5] == ["1.000,00", "1.000,00", "50 %"] and cells(months, 12)[2] == "12.000,00"
     assert "Sin clasificar: 2" in page.notes.text()
 
 
@@ -123,3 +130,72 @@ def test_rates(window, app, shown):  # noqa: F811
     dialog.table.selectRow(0)
     dialog.on_delete()
     assert app.rates.list() == []
+
+
+def test_compare_years_and_merchants(window, two_years):  # noqa: F811
+    two_years.classification.save_merchant("Repsol", ["REPSOL"], None, next(
+        m.id for m in two_years.classification.merchants() if m.name == "Repsol"))
+    page = go(window, "analysis")
+    page.tabs.setCurrentWidget(page.compare)
+    tab = page.compare
+    assert [tab.table.horizontalHeaderItem(c).text() for c in (1, 2)] == ["2025", "2026"]
+    assert cells(tab.table, 1) == ["Gastos", "300,00", "390,00", "+90,00", "+30 %"] and tab.warning.isHidden()
+    tab.equivalent.setChecked(False)
+    assert "En 2026 faltan" in tab.warning.text().replace("en 2026", "En 2026") and not tab.warning.isHidden()
+    for n in range(tab.kind.count()):
+        tab.kind.setCurrentIndex(n)
+        tab.show_data()
+        assert tab.table.rowCount()
+
+    page.tabs.setCurrentWidget(page.years)
+    box = page.years.category
+    box.setCurrentIndex(next(n for n in range(box.count()) if box.itemText(n).strip() == "Gasolina"))
+    page.years.show_data()
+    assert cells(page.years.table, 0)[:5] == ["2026", "360,00", "+20 %", "120,00", "3"]
+
+    page.tabs.setCurrentWidget(page.merchants)
+    assert cells(page.merchants.table, 0) == ["Repsol", "Transporte / Gasolina", "360,00", "120,00", "3", "120,00", "300,00", "+20 %"]
+    assert page.merchants.detail.rowCount() == 2
+
+
+def test_budgets(window, app, account_id, monkeypatch, shown):  # noqa: F811
+    put(app, account_id, "BAR", "-80", date.today())
+    page = go(window, "budgets")
+    dialog = BudgetDialog(page, app)
+    dialog.amount.setText("100")
+    dialog.alerts.setText("setenta")
+    monkeypatch.setattr(QDialog, "exec", lambda d: d.save() or 1)
+    with pytest.raises(AppError):
+        dialog.save()
+    dialog.alerts.setText("70, 90")
+    dialog.save()
+    page.refresh()
+    assert cells(page.table, 0) == ["Todos los gastos", "Toda la familia", "Mensual", "100,00", "80,00", "20,00", "80 %", "Más del 70 %"]
+    page.table.selectRow(0)
+    page.on_edit()
+    page.on_retire()
+    assert page.table.rowCount() == 0
+
+
+def test_calendar(window, app, account_id, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(QDialog, "exec", lambda d: d.save() or 1)
+    page = go(window, "payments")
+    dialog = PaymentDialog(page, app)
+    dialog.concept.setText("IBI")
+    dialog.amount.setText("400")
+    dialog.save()
+    tab = page.calendar
+    tab.refresh()
+    assert cells(tab.table, 0)[1::4] == ["IBI", "Pendiente"] and "400,00 EUR" in tab.sums.text()
+    tab.table.selectRow(0)
+    tab.edit.click()
+    tab.table.selectRow(0)
+    tab.pay.click()  # sin candidatos: crea el movimiento
+    assert tab.table.rowCount() == 0 and app.movements.search()[0].amount == D(-400)
+    tab.closed.setChecked(True)
+    tab.table.selectRow(0)
+    tab.toggle.click()
+    assert cells(tab.table, 0)[5] == "Pendiente" and PaidDialog(tab, app, tab.items[0]).how.count() == 2
+    tab.table.selectRow(0)
+    tab.toggle.click()
+    assert cells(tab.table, 0)[5] == "Descartado"

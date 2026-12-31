@@ -1,5 +1,5 @@
-"""Gastos recurrentes."""
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QMessageBox, QSpinBox, QVBoxLayout, QWidget
+"""Calendario de pagos y gastos recurrentes."""
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QMessageBox, QSpinBox, QTabWidget, QVBoxLayout, QWidget
 
 from ..core.currencies import CURRENCIES
 from ..core.enums import FrequencyUnit
@@ -7,6 +7,7 @@ from ..db.models import RecurringExpense
 from ..i18n import language, tr
 from ..services.app import App
 from ..services.recurring import RecurringData
+from .calendar_tab import CalendarTab
 from .common import attempt, button, fill, format_amount, format_date, label, read_amount, table
 from .forms import CategoryBox, Form, OwnerBox, combo, date_field, picked
 
@@ -150,9 +151,12 @@ class PaymentsPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(28, 24, 28, 24)
         layout.addWidget(label(tr("nav.payments"), "title"))
-        self.recurring = RecurringTab(app)
-        layout.addWidget(self.recurring)
+        self.tabs, self.calendar, self.recurring = QTabWidget(), CalendarTab(app), RecurringTab(app)
+        self.tabs.addTab(self.calendar, tr("payments.tab_calendar"))
+        self.tabs.addTab(self.recurring, tr("payments.tab_recurring"))
+        self.tabs.currentChanged.connect(lambda _: self.refresh())
+        layout.addWidget(self.tabs)
 
     def refresh(self) -> None:
         attempt(self, self.app.recurring.sync)
-        self.recurring.refresh()
+        self.tabs.currentWidget().refresh()

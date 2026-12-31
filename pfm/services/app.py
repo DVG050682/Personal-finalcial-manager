@@ -8,6 +8,8 @@ from ..db.engine import Database
 from ..db.seed import seed_categories
 from ..db.seed_rules import seed_rules
 from .backups import MIGRATION, BackupService, check_database
+from .budgets import BudgetService
+from .calendar import CalendarService
 from .categories import CategoryService
 from .classification import ClassificationService
 from .finance import FinanceService
@@ -54,6 +56,8 @@ class App:
         self.movements = MovementService(db, self.links)
         self.recurring = RecurringService(db)
         self.rates = RateService(db, self.settings)
+        self.budgets = BudgetService(db, self.settings)
+        self.calendar = CalendarService(db, self.recurring, self.movements)
         self.finance = FinanceService(db, self.settings)
         self.statements = StatementService(db)
         self.imports = ImportService(db, self.backups, self.statements, self.classification, self.connect)

@@ -1,6 +1,6 @@
 # Diseño
 
-Estado: validado el 31/12/2026. Fases 1 a 4 implementadas.
+Estado: validado el 31/12/2026. Fases 1 a 5 implementadas.
 
 ## 1. Análisis de los requisitos
 
@@ -39,7 +39,6 @@ Módulos previstos, que se crearán en su fase y no antes:
 
 | Módulo | Fase | Contenido |
 |---|---|---|
-| `pfm/finance` (ampliación) | 5 | Presupuestos, calendario, comparador |
 | `pfm/reports` | 6 | Los tres Excel |
 | `pfm/ui/dashboard` | 7 | Gráficos |
 | `pfm/drive` | 8 | OAuth y sincronización |
@@ -221,6 +220,17 @@ importe, categoría, comercio). Todo informe suma hechos, así que pantallas y E
 - **Recurrentes.** Los pagos previstos se generan a 13 meses vista. Se enlazan solos si coinciden importe (±2 %, o ±35 % si es
   aproximado), fecha (±12 días) y nombre o comercio, y solo hay un candidato. El movimiento hereda el periodo a prorratear.
 - **Tipos de cambio** escritos por el usuario: el último anterior a la fecha del movimiento.
+
+## 5 quáter. Análisis
+
+- `FinanceService.snapshot()` lee de una vez lo que necesita cualquier informe. Pantallas, panel y Excel parten de él.
+- **Meses con datos:** los que tienen algún movimiento. Las medias se dividen entre ellos, y «meses equivalentes» son los que
+  tienen datos en los dos años. No se puede saber si un mes está importado a medias.
+- **Variación** sin porcentaje («—») si antes no había gasto.
+- **Presupuestos.** Uno por categoría, persona y periodo. Cambiarlo cierra el anterior al empezar el mes (o año) en curso. Una
+  categoría incluye sus subcategorías. En uno anual cuenta todo el año.
+- **Calendario.** «Vencido», «pendiente» (30 días) y «previsto» se calculan al mirar. Un pago hecho a mano crea su movimiento; si
+  después llega el del banco, la importación lo señala como posible duplicado.
 
 ## 6. Riesgos técnicos
 

@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para Windows que reunirá los gastos e ingresos de la familia en una base de datos local.
 
-**Versión 0.4.0.0 · Fase 4 de 9 (motor financiero) · pendiente de probar con extractos reales.**
+**Versión 0.5.0.0 · Fase 5 de 9 (análisis) · pendiente de probar con extractos reales.**
 
 ## Ejecutar
 
@@ -55,7 +55,10 @@ Opus 5.6 exige que Anthropic conserve las consultas 30 días.
 - Consulta de los movimientos guardados, con el documento del que salió cada uno, y cambio de su categoría.
 - Movimientos manuales, corrección de tipo, categoría, reparto y periodo, y anulación recuperable.
 - Gastos recurrentes, con sugerencias a partir de lo que ya se repite, enlazados con su pago real.
-- Resumen por meses y categorías, de la familia o de cada persona.
+- Análisis de la familia o de cada persona: resumen del año, comparación entre años, una categoría año a año y establecimientos.
+  Si un año está incompleto, se avisa y se comparan solo los meses equivalentes.
+- Presupuestos mensuales y anuales, con avisos al 70, 90 y 100 % (o los que elijas).
+- Calendario de pagos a 30, 60 y 90 días, con lo vencido. Lo previsto nunca suma como gasto.
 - Clasificación por reglas, por lo aprendido de ti y, si la activas, por IA.
 - Personas, cuentas (también conjuntas y de efectivo) y tarjetas: añadir, editar, activar y desactivar.
 - Categorías propias, además de las iniciales en los tres idiomas.
@@ -91,7 +94,7 @@ Para cambiar el esquema, modifica los modelos y crea una migración. Revísala a
 | 2 | Importación | Hecha; probada solo con extractos inventados |
 | 3 | Clasificación | Hecha; IA sin probar con el servicio real |
 | 4 | Motor financiero | Hecha |
-| 5 | Análisis | |
+| 5 | Análisis | Hecha |
 | 6 | Excel | |
 | 7 | Panel visual | |
 | 8 | Google Drive | |
