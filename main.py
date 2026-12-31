@@ -1,7 +1,9 @@
 """Arranque de la aplicación."""
+import ctypes
 import logging
 import sys
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from PySide6.QtCore import QLocale, QLockFile
 from PySide6.QtWidgets import QApplication, QMessageBox
@@ -11,8 +13,12 @@ from pfm.core.paths import DataPaths, default_data_dir
 from pfm.i18n import language, tr
 from pfm.services.app import App
 from pfm.ui import common
+from pfm.ui.icon import app_icon
 from pfm.ui.main_window import MainWindow, apply_language
 from pfm.ui.style import STYLE
+
+MUTEX = "PersonalFinanceManagerDVG"
+SELF_CHECK = "--self-check"
 
 
 def start_logging(paths: DataPaths) -> None:
@@ -43,10 +49,20 @@ def open_or_restore(app: App) -> bool:
         return False
 
 
+def claim_mutex() -> object:
+    """Marca con la que el instalador sabe que el programa está abierto."""
+    return ctypes.windll.kernel32.CreateMutexW(None, False, MUTEX) if sys.platform == "win32" else None
+
+
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == SELF_CHECK:
+        from pfm.selfcheck import run
+        return run(Path(sys.argv[2]))
+    _mutex = claim_mutex()
     qt = QApplication(sys.argv)
     qt.setStyle("Fusion")
     qt.setStyleSheet(STYLE)
+    qt.setWindowIcon(app_icon())
     apply_language(QLocale.system().name()[:2])  # el de Windows, hasta que se elija otro
     paths = DataPaths(default_data_dir())
     try:

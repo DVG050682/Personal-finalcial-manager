@@ -654,5 +654,7 @@
   "error.drive_check": "El archivo no ha llegado completo a Drive. Vuelve a subirlo.",
   "error.email_invalid": "Escribe un correo válido.",
   "error.drive_nothing": "Primero hay que generar los informes, en «Informes de Excel».",
-  "error.drive_folder_first": "Sube antes los informes: la carpeta se crea entonces."
+  "error.drive_folder_first": "Sube antes los informes: la carpeta se crea entonces.",
+  "nav.manual": "Manual",
+  "error.manual_missing": "No se encuentra el manual. Vuelve a instalar el programa."
 }

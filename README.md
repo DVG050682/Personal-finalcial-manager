@@ -1,10 +1,28 @@
 # Personal Finance Manager
 
-Aplicación de escritorio para Windows que reunirá los gastos e ingresos de la familia en una base de datos local.
+Aplicación de escritorio para Windows que reúne los gastos e ingresos de la familia en tu propio ordenador, a partir de los extractos
+de tus bancos. En español, inglés y chino simplificado.
 
-**Versión 0.8.0.0 · Fase 8 de 9 (Google Drive) · pendiente de probar con extractos reales.**
+**Versión 1.0.0.0**
 
-## Ejecutar
+**Manual con capturas:** [Español](docs/manual/es.md) · [English](docs/manual/en.md) · [简体中文](docs/manual/zh.md). También se abre
+desde el botón «Manual» del programa.
+
+![Panel](docs/manual/img/es/panel.png)
+
+## Instalar
+
+Abre `PersonalFinanceManager-1.0.0.0-instalador.exe`. Funciona en Windows 10 (1809 o posterior) y 11 de 64 bits, sin permisos de
+administrador ni Python. No está firmado, así que Windows puede avisar de que no reconoce al autor. Para crearlo tú, mira
+[Crear el instalador](#crear-el-instalador).
+
+## Sin comprobar todavía
+
+- **Extractos reales.** Solo se ha probado con extractos inventados. En la primera importación, compara el resultado con tu banco.
+- **IA y Google Drive.** Se han probado con respuestas simuladas, no con una clave ni una cuenta reales.
+- **Traducciones.** El inglés y el chino no los ha revisado una persona que hable esos idiomas.
+
+## Ejecutar desde el código
 
 En PowerShell, dentro de esta carpeta (probado con Python 3.14):
 
@@ -15,16 +33,6 @@ En PowerShell, dentro de esta carpeta (probado con Python 3.14):
 Para probar sin tocar tus datos, usa otra carpeta:
 
     $env:PFM_DATA_DIR = "$env:TEMP\pfm-prueba"; .venv\Scripts\python main.py
-
-## Importar extractos
-
-1. En «Personas y cuentas», añade la cuenta con su IBAN: así el programa reconoce de cuál es cada extracto.
-2. En «Importar», elige uno o varios archivos (xlsx, xls, csv, ods o txt). PDF no.
-3. La primera vez, comprueba en la muestra la cuenta, las columnas, las fechas y los importes. El formato se recuerda.
-4. Revisa la tabla. En amarillo, lo que tienes que decidir; en gris, lo que no se importará.
-5. Confirma. Antes se hace una copia de seguridad: restaurarla deshace la importación.
-
-Nada se guarda como movimiento hasta que confirmas. Si cierras a medias, la revisión sigue ahí al volver.
 
 ## Clasificar
 
@@ -58,19 +66,11 @@ Son de solo salida: lo que se escriba en ellos se pierde. Si uno está abierto e
 ## Google Drive (opcional)
 
 Sube los tres Excel a una carpeta de tu Drive y permite compartirla en modo lectura. La base y los extractos no se suben nunca.
-Google exige credenciales propias, que se crean gratis una sola vez en [console.cloud.google.com](https://console.cloud.google.com):
+Necesita unas credenciales de Google propias y gratuitas: los pasos están en el apartado 13 del manual. Pide solo el permiso
+`drive.file`, que da acceso a los archivos que crea el programa y no al resto de tu Drive. Si alguien cambia un informe en Drive,
+se pregunta antes de sustituirlo.
 
-1. Crea un proyecto y activa «Google Drive API».
-2. En «Google Auth platform», rellena la pantalla de consentimiento con público «External».
-3. En «Audience», pulsa «Publish app». Si se queda en «Testing», Google caduca el permiso cada 7 días.
-4. En «Clients», crea uno de tipo «Desktop app» y descarga su archivo JSON.
-5. En el programa, «Google Drive» → «Cargar credenciales…» → «Conectar cuenta».
-
-El programa pide solo el permiso `drive.file`: ve los archivos que crea, no el resto de tu Drive. Por eso la carpeta la crea él; después
-puedes moverla. Si alguien cambia un informe en Drive, se pregunta antes de sustituirlo. Las credenciales y el permiso se guardan
-en el Administrador de credenciales de Windows.
-
-## Qué hace hoy
+## Qué hace
 
 - Importa extractos de varios bancos, cuentas y meses a la vez, detecta los repetidos y comprueba que cuadre el saldo.
 - Panel con las cifras del mes y del año, gráficos, presupuestos, próximos pagos y gasto por persona. Pulsa un mes o una
@@ -89,9 +89,6 @@ en el Administrador de credenciales de Windows.
 - Copias de seguridad: una automática al día, manuales, en otro disco, y restauración.
 - Español, inglés y chino simplificado. Cambia al momento en Configuración.
 - Si la base está dañada al arrancar, ofrece restaurar la última copia y conserva el archivo dañado.
-
-La IA y Google Drive se han probado con respuestas simuladas, no con una clave ni una cuenta reales.
-Las traducciones al inglés y al chino no las ha revisado una persona que hable esos idiomas.
 
 ## Dónde están los datos
 
@@ -112,14 +109,19 @@ Para cambiar el esquema, modifica los modelos y crea una migración. Revísala a
 
     .venv\Scripts\python -m pfm.db.new_migration 0002 "descripcion"
 
-| Fase | Contenido | Estado |
-|---|---|---|
-| 1 | Arquitectura y base de datos | Hecha y validada |
-| 2 | Importación | Hecha; probada solo con extractos inventados |
-| 3 | Clasificación | Hecha; IA sin probar con el servicio real |
-| 4 | Motor financiero | Hecha |
-| 5 | Análisis | Hecha |
-| 6 | Excel | Hecha; abierta sin errores en Excel 2007 |
-| 7 | Panel visual | Hecha |
-| 8 | Google Drive | Hecha; sin probar con una cuenta real |
-| 9 | Pruebas finales e instalador | |
+### El manual
+
+El texto está en `docs/manual/fuente`. `[[clave]]` se sustituye por el nombre que tiene ese botón en el programa.
+
+    .venv\Scripts\python docs\manual\capturas.py   # imágenes, con datos inventados
+    .venv\Scripts\python docs\manual\excel.py      # gráficos del informe; necesita Excel
+    .venv\Scripts\python docs\manual\generar.py    # .md y .html
+
+### Crear el instalador
+
+Con [Inno Setup](https://jrsoftware.org/isdl.php) instalado:
+
+    .venv\Scripts\python instalador\construir.py
+
+Empaqueta el programa, lo comprueba ya empaquetado con datos inventados y, solo si todo va bien, deja el instalador en `dist\`.
+El número de versión sale de `pfm/__init__.py`.

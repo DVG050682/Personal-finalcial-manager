@@ -4,6 +4,9 @@ QMainWindow, QDialog, QStackedWidget, QMessageBox { background: #f5f7fa; }
 QListWidget#nav { background: #17324d; border: none; outline: none; padding-top: 14px; }
 QListWidget#nav::item { color: #d9e2ec; padding: 11px 18px; }
 QListWidget#nav::item:selected { background: #1f7a6d; color: white; }
+QPushButton#manual { background: #17324d; color: #d9e2ec; border: none; border-top: 1px solid #2c4a68; border-radius: 0;
+    padding: 13px 18px; text-align: left; }
+QPushButton#manual:hover, QPushButton#manual:focus { background: #21456a; }
 QLabel#title { font-size: 18pt; font-weight: 600; }
 QLabel#subtitle { font-size: 12pt; font-weight: 600; }
 QLabel#figure { font-size: 22pt; font-weight: 600; color: #1f7a6d; }

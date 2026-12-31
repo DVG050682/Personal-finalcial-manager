@@ -1,6 +1,6 @@
 # Diseño
 
-Estado: validado el 31/12/2026. Fases 1 a 8 implementadas.
+Estado: validado el 31/12/2026. Las 9 fases están implementadas (versión 1.0.0.0).
 
 ## 1. Análisis de los requisitos
 
@@ -256,6 +256,17 @@ importe, categoría, comercio). Todo informe suma hechos, así que pantallas y E
 - Lo creado lleva una marca privada (`appProperties`). Si se pierde la referencia local, se reconoce y no se duplica.
 - Un Excel modificado a mano en el ordenador no se sube.
 - Solo se reintenta lo que se puede repetir sin duplicar.
+
+## 5 octies. Instalador y manual
+
+- PyInstaller en modo carpeta e Inno Setup por usuario, sin administrador. El instalador no se crea si el programa empaquetado no
+  supera `--self-check` (`pfm/selfcheck.py`): importa, genera los Excel, restaura una copia y abre todas las páginas en los tres
+  idiomas, en una carpeta temporal y sin las variables del entorno de desarrollo.
+- Desinstalar no borra los datos.
+- El manual tiene una sola fuente por idioma. Una prueba comprueba que esté al día, que existan sus imágenes y que los tres idiomas
+  tengan la misma estructura.
+- Medido con 12.000 movimientos (unos diez años): las páginas abren en 4 s o menos; escribir los tres Excel tarda alrededor de un
+  minuto, en segundo plano.
 
 ## 6. Riesgos técnicos
 

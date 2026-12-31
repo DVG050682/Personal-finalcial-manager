@@ -1,12 +1,16 @@
-from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTimer, QTranslator
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QListWidget, QMainWindow, QStackedWidget, QWidget
+from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTimer, QTranslator, QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QListWidget, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
+from ..core.errors import AppError
+from ..core.paths import manual_path
 from ..i18n import language, set_language, tr
 from ..services.app import App
 from .accounts_page import AccountsPage
 from .ai_runner import AIRunner
 from .backups_page import BackupsPage
 from .budgets_page import BudgetsPage
+from .common import attempt, button
 from .categories_page import CategoriesPage
 from .classify_page import ClassifyPage
 from .analysis_page import AnalysisPage
@@ -80,10 +84,23 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(self.nav)
+        side = QVBoxLayout()
+        side.setSpacing(0)
+        side.addWidget(self.nav, 1)
+        self.manual = button(tr("nav.manual"), lambda: attempt(self, self.open_manual))
+        self.manual.setObjectName("manual")
+        side.addWidget(self.manual)
+        layout.addLayout(side)
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
         self.nav.setCurrentRow([n for n, _ in self.PAGES].index(page))
+
+    @staticmethod
+    def open_manual() -> None:
+        path = manual_path(language())
+        if not path.exists():
+            raise AppError("error.manual_missing")
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     def show_page(self, index: int) -> None:
         self.stack.setCurrentIndex(index)

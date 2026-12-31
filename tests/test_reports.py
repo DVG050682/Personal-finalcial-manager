@@ -84,7 +84,7 @@ def test_bank_text_is_never_a_formula_nor_translated(full):
         assert not [c for s in book for row in s.iter_rows() for c in row if c.data_type == "f"]
         concepts = [r[1] for r in grid(book[book.sheetnames[-1]])]
         assert "=1+1" in concepts and "超市 ñ " in concepts
-    assert "Supermarket" in str(grid(books(full)["en"]["Expenses"])) and "超市" in str(grid(books(full)["zh"]["分类支出"]))
+    assert "Supermarket" in str(grid(books(full)["en"]["Expenses"])) and "超市" in str(grid(books(full)["zh"]["类别支出"]))
 
 
 def test_no_private_identifiers(full, account_id):

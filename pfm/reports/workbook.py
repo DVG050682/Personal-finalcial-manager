@@ -1,5 +1,6 @@
 """Escribe un informe en un archivo de Excel, con gráficos."""
 import re
+from copy import copy
 from datetime import date
 from pathlib import Path
 
@@ -28,6 +29,7 @@ _ILLEGAL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 def write(report: Report, path: Path) -> None:
     book = Workbook()
     book.remove(book.active)
+    book.pfm_styles = {}
     zh = report.language == "zh"
     _dashboard(book.create_sheet(report.dashboard.name), report.dashboard, zh)
     for sheet in report.sheets:
@@ -39,11 +41,16 @@ def _put(ws: Worksheet, row: int, column: int, value, font: Font = _BODY, kind: 
     if isinstance(value, str):
         value = _ILLEGAL.sub("", value)
     cell = ws.cell(row, column, value)
-    if isinstance(value, str):
+    text = isinstance(value, str)
+    if text:
         cell.data_type = "s"  # un concepto que empiece por «=» es texto, nunca una fórmula
-    elif value is not None:
-        cell.number_format = "yyyy-mm-dd" if isinstance(value, date) and zh else FORMATS[kind]
-    cell.font = font
+    number_format = "General" if text or value is None else "yyyy-mm-dd" if isinstance(value, date) and zh else FORMATS[kind]
+    # Dar formato celda a celda es lo que más tarda: se calcula una vez por libro y se reutiliza.
+    styles = ws.parent.pfm_styles
+    if (key := (id(font), number_format)) not in styles:
+        cell.font, cell.number_format = font, number_format
+        styles[key] = cell._style
+    cell._style = copy(styles[key])
     return cell
 
 
@@ -62,6 +69,8 @@ def _table(ws: Worksheet, table: Table, row: int, zh: bool) -> int:
     for number, values in enumerate(table.rows, 1):
         last = table.total and number == len(table.rows)
         for column, (value, (_, kind)) in enumerate(zip(values, table.columns), 1):
+            if value is None and not last:
+                continue
             cell = _put(ws, row + number, column, value, _BOLD if last else _BODY, kind, zh)
             if last:
                 cell.border = _TOP

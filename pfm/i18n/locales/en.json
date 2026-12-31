@@ -654,5 +654,7 @@
   "error.drive_check": "The file did not reach Drive intact. Upload it again.",
   "error.email_invalid": "Enter a valid email address.",
   "error.drive_nothing": "Generate the reports first, in “Excel reports”.",
-  "error.drive_folder_first": "Upload the reports first: the folder is created then."
+  "error.drive_folder_first": "Upload the reports first: the folder is created then.",
+  "nav.manual": "Manual",
+  "error.manual_missing": "The manual cannot be found. Install the program again."
 }

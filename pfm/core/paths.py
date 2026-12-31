@@ -4,6 +4,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ENV_VAR = "PFM_DATA_DIR"
+PROGRAM = Path(__file__).resolve().parents[2]  # el proyecto o, ya instalado, la carpeta «_internal»
+
+
+def manual_path(language: str) -> Path:
+    return PROGRAM / "docs" / "manual" / f"{language}.html"
 
 
 def default_data_dir() -> Path:

@@ -49,7 +49,7 @@ class Item:
     type: str
     card_id: int | None = None  # solo tarjetas de crédito: tienen movimientos propios
     merchant_id: int | None = None
-    settled: bool = False  # ya tiene categoría o la ha decidido el usuario
+    settled: bool = False  # ya se sabe que es un gasto o un ingreso corriente
 
     @property
     def ledger(self) -> tuple[str, int]:
@@ -96,6 +96,10 @@ def find_transfers(items: Iterable[Item], rejected: set[tuple[int, int | None]] 
             LinkKind.SAVINGS if kinds & {AccountType.SAVINGS, AccountType.INVESTMENT} else LinkKind.INTERNAL
         links.append(Link(kind, out.id, into.id, 40 - hints * 25 + (10 if alone else 0), alone and hints == -2, into.card_id))
     return links
+
+
+def says_transfer(concept: str) -> bool:
+    return bool(_TRANSFER.search(concept))
 
 
 def _hint(item: Item) -> int:

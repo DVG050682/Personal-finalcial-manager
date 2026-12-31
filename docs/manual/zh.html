@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Personal Finance Manager 使用手册</title>
+<style>
+body { font: 16px/1.6 "Segoe UI", "Microsoft YaHei UI", sans-serif; color: #1f2933; background: #f5f7fa; margin: 0; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 24px 80px; background: white; }
+h1, h2, h3 { line-height: 1.25; } h2 { margin-top: 2.4em; border-top: 1px solid #dde3ea; padding-top: 1em; }
+a { color: #17625a; } img { max-width: 100%; border: 1px solid #c3ccd6; border-radius: 6px; margin: 8px 0; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #dde3ea; vertical-align: top; }
+th { background: #eef2f6; } code { background: #eef2f6; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+nav { background: #eef2f6; border-radius: 8px; padding: 6px 22px; columns: 2; } nav ul { list-style: none; padding: 0; margin: 8px 0; }
+@media (max-width: 600px) { nav { columns: 1; } } @media print { body { background: white; } h2 { break-after: avoid; } img { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1 id="personal-finance-manager">Personal Finance Manager 使用手册</h1>
+<p>版本 1.0.0.0 · <a href="es.html">Español</a> · <a href="en.html">English</a></p>
+<p>本程序把全家的支出和收入集中在您自己的电脑上。它读取银行对账单，进行分类，并告诉您钱花在了哪里。手册中的截图使用的是虚构的家庭。</p>
+<nav><div class="toc">
+<ul>
+<li><a href="#1">1. 基本原则</a></li>
+<li><a href="#2">2. 安装</a></li>
+<li><a href="#3">3. 开始使用</a></li>
+<li><a href="#4">4. 导入对账单</a></li>
+<li><a href="#5">5. 交易类型</a></li>
+<li><a href="#6">6. 分类</a></li>
+<li><a href="#7">7. 交易记录</a></li>
+<li><a href="#8">8. 关联</a></li>
+<li><a href="#9">9. 付款</a></li>
+<li><a href="#10">10. 预算</a></li>
+<li><a href="#11">11. 仪表板</a></li>
+<li><a href="#12-excel">12. 分析和 Excel 报表</a></li>
+<li><a href="#13-google-drive">13. Google Drive（可选）</a></li>
+<li><a href="#14">14. 备份</a></li>
+<li><a href="#15">15. 设置</a></li>
+<li><a href="#16">16. 遇到问题时</a></li>
+<li><a href="#17">17. 程序不具备的功能</a></li>
+</ul>
+</div>
+</nav>
+<h2 id="1">1. 基本原则</h2>
+<ul>
+<li><strong>数据归您所有。</strong> 数据保存在您的电脑上。只有启用 AI（第 6 节）或 Google Drive（第 13 节）时，才会有内容传出。</li>
+<li><strong>未经您查看，不会保存任何内容。</strong> 每次导入都需要先核对再确认，并且会先进行备份。</li>
+<li><strong>不会删除任何内容。</strong> 不再需要的内容只会作废或停用，可以恢复。</li>
+<li><strong>不会编造任何内容。</strong> 程序不知道的，会询问您，或标记为“未分类”。</li>
+</ul>
+<h3 id="_1">每月流程</h3>
+<ol>
+<li>下载银行账户和银行卡的对账单，格式为 Excel 或 CSV。</li>
+<li>导入文件，核对表格并确认（第 4 节）。</li>
+<li>为新的说明分类（第 6 节）。</li>
+<li>查看是否有待确认的关联（第 8 节）。</li>
+<li>查看仪表板（第 11 节）。Excel 文件会自动更新。</li>
+</ol>
+<h2 id="2">2. 安装</h2>
+<ol>
+<li>打开 <code>PersonalFinanceManager-1.0.0.0-instalador.exe</code>。适用于 64 位 Windows 10（1809 或更高版本）和 Windows 11，不需要管理员权限。</li>
+<li>安装程序没有数字签名，因此 Windows 可能提示无法识别发布者。如果是从项目页面下载的，请点击“更多信息”，然后点击“仍要运行”。</li>
+<li>更新时，直接安装新版本即可。数据会保留；如需调整数据格式，会先进行备份。</li>
+<li>卸载时，请使用 Windows 设置中的“应用”。您的数据不会被删除。</li>
+</ol>
+<p>可以在 <strong>设置</strong> 中更改语言，立即生效。</p>
+<h2 id="3">3. 开始使用</h2>
+<p><img alt="首页" src="img/zh/inicio.png" /></p>
+<p><strong>首页</strong> 会显示尚未完成的步骤。请从 <strong>成员与账户</strong> 开始：</p>
+<ol>
+<li>在 <strong>成员</strong> 选项卡中添加每位家庭成员。</li>
+<li>在 <strong>账户</strong> 中添加账户。有多位持有人的账户是共同账户，其支出由持有人分摊。</li>
+<li>在 <strong>银行卡</strong> 中添加银行卡及其扣款账户。</li>
+</ol>
+<p><img alt="成员与账户" src="img/zh/cuentas.png" /></p>
+<p>请填写每个账户的 IBAN，用于识别对账单。程序不会保存完整号码，只保存指纹和最后 4 位数字。银行卡也只保存最后 4 位。</p>
+<p>如果您使用现金付款，请再创建一个类型为 <strong>现金</strong> 的账户。</p>
+<h2 id="4">4. 导入对账单</h2>
+<p>支持任何银行的 xlsx、xls、csv、ods 和 txt 文件。不支持 PDF：请下载 Excel 或 CSV 格式的对账单。</p>
+<ol>
+<li>在 <strong>导入</strong> 中点击 <strong>导入对账单</strong>，选择一个或多个文件。可以同时选择多家银行、多个月份的文件。</li>
+<li>首次遇到某种格式时，程序会显示它的识别结果：</li>
+</ol>
+<p><img alt="对账单格式" src="img/zh/formato.png" /></p>
+<p>请在示例中核对账户、日期、说明和金额。如果有误，请更改对应的列或格式。有些银行卡的消费显示为正数，请勾选 <strong>消费显示为正数：反转符号</strong>。点击 <strong>保存</strong> 后，程序会记住该格式，以后不再询问。</p>
+<ol start="3">
+<li>核对表格：</li>
+</ol>
+<p><img alt="核对导入内容" src="img/zh/revision.png" /></p>
+<table>
+<thead>
+<tr>
+<th>颜色</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>白色</td>
+<td>新交易，将会导入。</td>
+</tr>
+<tr>
+<td>黄色</td>
+<td>需要您决定：可能重复，或缺少数据。</td>
+</tr>
+<tr>
+<td>灰色</td>
+<td>已经保存，不会导入。</td>
+</tr>
+</tbody>
+</table>
+<p>对于黄色的行，请直接在表格中更正，或选择 <strong>导入</strong> 或 <strong>不导入</strong>。也可以同时更改多行的类型、类别或账户。</p>
+<ol start="4">
+<li>点击 <strong>确认导入</strong>。确认前会先进行备份：恢复该备份即可撤销整次导入。</li>
+</ol>
+<p>可以导入时间重叠的对账单，程序会识别重复的交易。如果中途关闭程序，再次打开时核对内容仍然保留。</p>
+<p>如果提示<strong>余额不一致</strong>，可能是两行之间缺少一笔交易，或某一行读取有误。请与银行网站进行比对。</p>
+<h2 id="5">5. 交易类型</h2>
+<p>类型决定一笔交易是否计为支出。可以在 <strong>交易记录</strong> 中更改。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>是否计入</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>支出</strong></td>
+<td>是，计为支出</td>
+<td>买菜</td>
+</tr>
+<tr>
+<td><strong>收入</strong></td>
+<td>是，计为收入</td>
+<td>工资</td>
+</tr>
+<tr>
+<td><strong>退款</strong></td>
+<td>从支出中扣除</td>
+<td>退回衣服</td>
+</tr>
+<tr>
+<td><strong>内部转账</strong></td>
+<td>否</td>
+<td>在自己的账户之间转账</td>
+</tr>
+<tr>
+<td><strong>信用卡还款</strong></td>
+<td>否</td>
+<td>Visa 卡的每月扣款</td>
+</tr>
+<tr>
+<td><strong>储蓄</strong></td>
+<td>否，单独显示</td>
+<td>转入储蓄账户</td>
+</tr>
+<tr>
+<td><strong>取现</strong></td>
+<td>否，单独显示</td>
+<td>从取款机取钱</td>
+</tr>
+</tbody>
+</table>
+<p><strong>信用卡</strong>按每次消费的日期计算，而不是银行扣除总额的日期。为此，还需要导入信用卡对账单。如果没有导入，每月扣款会计为支出，以免遗漏。</p>
+<p><strong>现金</strong>：取钱不等于花钱。用现金支付的款项，请手动记录。</p>
+<h2 id="6">6. 分类</h2>
+<p>常见商家会自动分类。其余的在 <strong>待分类</strong> 中等待处理：</p>
+<p><img alt="待分类的说明" src="img/zh/clasificar.png" /></p>
+<p>点击 <strong>逐个分类</strong>，为每个说明选择类别。程序会记住您的选择。这里特意不显示金额：其他人可以帮忙分类，而不会看到花了多少钱。如果不知道是什么，请点击 <strong>不知道</strong>。</p>
+<h3 id="ai">使用 AI 分类（可选）</h3>
+<p>此功能默认关闭。需要 Anthropic 账户，按使用量另行付费。</p>
+<ol>
+<li>在 <a href="https://platform.claude.com">platform.claude.com</a> 创建密钥。</li>
+<li>在 <strong>设置</strong> 中勾选 <strong>规则无法识别时询问 AI</strong>，将密钥粘贴到 <strong>API 密钥</strong>，然后点击 <strong>保存</strong>。</li>
+</ol>
+<p>只会发送去除数字的商家名称和类别列表，绝不发送金额、余额、日期、账户、银行卡或对账单。转账、Bizum 和工资通常包含人名，因此不会发送。即便如此，其他类型说明中的人名仍有可能被发送。点击 <strong>询问 AI</strong> 时，您可以在发送前看到内容；导入后则会自动查询。</p>
+<h3 id="_2">类别、规则和商家</h3>
+<p><img alt="类别" src="img/zh/categorias.png" /></p>
+<p>在 <strong>类别</strong> 中可以创建自己的类别。<strong>规则</strong> 中是分类规则：您自己的规则优先，并且不会更改您手动分类的内容。<strong>商家</strong> 将银行对同一商家使用的不同名称归在一起。</p>
+<h2 id="7">7. 交易记录</h2>
+<p><img alt="交易记录" src="img/zh/movimientos.png" /></p>
+<p>可以按说明搜索，并按年份、账户或类型筛选，也可以同时选择多笔交易。来自银行的日期、说明和金额不能更改，其他内容可以更改。</p>
+<ul>
+<li><strong>添加交易</strong>：用于对账单中没有的交易，例如现金付款。</li>
+<li><strong>分摊</strong>：指定这笔支出属于谁。可以属于一个人、平均分摊，或按百分比分摊。</li>
+<li><strong>作废</strong>：不再计入，但会保留。勾选 <strong>查看已作废</strong> 并点击 <strong>恢复</strong> 即可恢复。</li>
+</ul>
+<h3 id="_3">覆盖多个月份的付款</h3>
+<p><img alt="分摊到多个月份的付款" src="img/zh/movimiento.png" /></p>
+<p>对于年付保险或季付房租，请编辑该交易，勾选 <strong>分摊到各月</strong> 并填写覆盖的日期。这样就有两种查看方式：</p>
+<ul>
+<li><strong>实际支出</strong>：在付款当天计入全部金额。11 月为 240 欧元。</li>
+<li><strong>均摊支出</strong>：分摊到所覆盖的月份。一年中每月 20 欧元。</li>
+</ul>
+<h2 id="8">8. 关联</h2>
+<p><img alt="待确认的关联" src="img/zh/vinculos.png" /></p>
+<p>在自己的账户之间转账时，银行会记录两次：一次转出，一次转入。程序会将两条记录关联起来，避免计为支出和收入。明确的会自动关联，不确定的在 <strong>关联</strong> 中等待处理：请选择 <strong>是同一操作</strong> 或 <strong>不是</strong>。在您决定之前，它们会计为支出和收入。</p>
+<h2 id="9">9. 付款</h2>
+<p><img alt="付款日历" src="img/zh/calendario.png" /></p>
+<p><strong>日历</strong> 选项卡显示未来 30、60 或 90 天需要支付的款项，以及已逾期的款项。预计付款在实际支付之前不计为支出。</p>
+<p><img alt="定期支出" src="img/zh/recurrentes.png" /></p>
+<p><strong>定期</strong> 中记录重复的付款：订阅、房租、保险等。点击 <strong>从我的交易中查找</strong>，程序会推荐它发现的重复付款。导入实际扣款时，会与预计付款关联。如果您用其他方式支付，请使用 <strong>已付款</strong>。</p>
+<p><img alt="添加定期支出" src="img/zh/recurrente.png" /></p>
+<h2 id="10">10. 预算</h2>
+<p><img alt="预算" src="img/zh/presupuestos.png" /></p>
+<p>点击 <strong>添加预算</strong>，选择限制的内容（全部或某个类别）、所属人员、按月或按年，以及金额。达到 70%、90% 和 100%，或您填写的百分比时，程序会提醒。类别包含其子类别。更改预算后，过去的月份仍保留原来的预算。</p>
+<p><img alt="添加预算" src="img/zh/presupuesto.png" /></p>
+<h2 id="11">11. 仪表板</h2>
+<p><img alt="仪表板" src="img/zh/panel.png" /></p>
+<p>上方是本月和本年的数据，下方是图表。比较时始终使用相同的月份，因此未结束的年份不会显得支出更少。没有数据的月份留空，这与支出为零不同。</p>
+<ul>
+<li>上方的筛选条件可以更改月份、年份、人员、类别和支出类型（实际或均摊）。</li>
+<li>点击月份进行选择，点击类别查看其中的内容。</li>
+<li>将鼠标移到图表上可以查看数值。<strong>查看表格</strong> 会以表格形式显示。</li>
+</ul>
+<p><img alt="更多图表" src="img/zh/panel-detalle.png" /></p>
+<p><img alt="单个类别" src="img/zh/panel-categoria.png" /></p>
+<p>个人支出包括每人自己的支出，以及其在共同和分摊支出中的份额。</p>
+<h2 id="12-excel">12. 分析和 Excel 报表</h2>
+<p><img alt="年度汇总" src="img/zh/analisis.png" /></p>
+<p><strong>分析</strong> 中是各种表格：每年的汇总、两年对比、单个类别的历年数据以及商家。如果某一年缺少月份，程序会提示，并且只比较两年都有数据的月份。</p>
+<p><img alt="两年对比" src="img/zh/comparar.png" /></p>
+<p><strong>Excel 报表</strong> 中有三个数据相同的文件，每种语言一个：<code>Finanzas_ES.xlsx</code>、<code>Finances_EN.xlsx</code> 和 <code>Finances_ZH.xlsx</code>。</p>
+<p><img alt="Excel 报表" src="img/zh/informes.png" /></p>
+<p>确认导入时会重新生成，也可以点击 <strong>立即更新</strong>。报表包含全部历史，每年的交易单独一个工作表。</p>
+<p><img alt="Excel 中的图表" src="img/zh/excel.png" /></p>
+<ul>
+<li><strong>请勿在其中输入内容</strong>：下次更新时会丢失。如需做笔记，请另存一份并使用其他名称。</li>
+<li>如果文件在 Excel 中打开，则无法更新。请关闭后重试。</li>
+<li>之前的 10 组文件保存在 <code>Anteriores</code> 子文件夹中。</li>
+</ul>
+<h2 id="13-google-drive">13. Google Drive（可选）</h2>
+<p><img alt="Google Drive" src="img/zh/drive.png" /></p>
+<p>将三个 Excel 文件上传到您云端硬盘的文件夹，便于在手机上查看或共享。数据库和银行对账单绝不会上传。</p>
+<p>Google 要求使用您自己的凭据。只需创建一次，免费（菜单名称可能会变化）：</p>
+<ol>
+<li>使用您的账户登录 <a href="https://console.cloud.google.com">console.cloud.google.com</a>，创建一个项目。</li>
+<li>搜索“Google Drive API”并点击“Enable”启用。</li>
+<li>打开“Google Auth platform”，点击“Get started”。填写名称和邮箱，受众选择“External”。</li>
+<li>在“Audience”中点击“Publish app”。如果保持“Testing”状态，授权每 7 天过期一次。</li>
+<li>在“Clients”中点击“Create client”，选择“Desktop app”，然后下载 JSON 文件。</li>
+<li>在程序中点击 <strong>加载凭据</strong> 并选择该文件，然后点击 <strong>连接账户</strong>。</li>
+<li>在浏览器中选择账户并同意。Google 可能提示该应用未经验证：这正是您刚刚创建的应用。请打开高级选项继续。</li>
+<li>回到程序，点击 <strong>立即上传</strong>。如需自动上传，请勾选 <strong>每次更新报表后自动上传</strong>。</li>
+</ol>
+<p>使用 <strong>共享</strong>，其他人可以查看文件夹，但不能修改。如需停止共享，请在云端硬盘中操作。</p>
+<p>如果有人在云端硬盘中修改了报表，程序不会在未询问您的情况下替换。</p>
+<h2 id="14">14. 备份</h2>
+<p><img alt="备份" src="img/zh/copias.png" /></p>
+<p>每天自动备份一次，每次导入、更新或恢复之前也会备份。备份保存在同一硬盘上，因此请不时点击 <strong>另存备份到</strong>，将一份保存到外部硬盘。<strong>备份没有加密</strong>：请妥善保管。</p>
+<ul>
+<li><strong>撤销导入</strong>：选择原因为 <strong>导入之前</strong> 的备份，然后点击 <strong>恢复所选备份</strong>。之后所做的更改会丢失。</li>
+<li><strong>更换电脑</strong>：保存一份备份，在新电脑上安装程序，然后点击 <strong>从文件恢复</strong>。AI 和 Google 的密钥不包含在备份中，需要重新输入。</li>
+<li>如果数据损坏，程序启动时会提示恢复最近的备份，并保留损坏的文件。</li>
+</ul>
+<h2 id="15">15. 设置</h2>
+<p><img alt="设置" src="img/zh/configuracion.png" /></p>
+<p><strong>主要货币</strong> 用于报表。如果您有其他货币的账户，请在 <strong>汇率</strong> 中添加汇率。在此之前，这些交易不会计入，程序会给出提示。</p>
+<p><img alt="汇率" src="img/zh/cambios.png" /></p>
+<p>您的数据位于 <code>%LOCALAPPDATA%\PersonalFinanceManager</code>。<strong>数据库没有加密</strong>：由您的 Windows 密码保护。如果多人共用电脑，请为每个人使用单独的 Windows 账户。</p>
+<h2 id="16">16. 遇到问题时</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>解决方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无法读取对账单</td>
+<td>重新下载 Excel 或 CSV 文件。如有密码，请在 Excel 中取消。</td>
+</tr>
+<tr>
+<td>日期顺序错误</td>
+<td>在格式窗口中更改 <strong>日期格式</strong>。</td>
+</tr>
+<tr>
+<td>支出似乎重复计算</td>
+<td>查看 <strong>关联</strong>：可能有待确认的转账或信用卡还款。</td>
+</tr>
+<tr>
+<td>缺少银行卡支出</td>
+<td>请同时导入银行卡对账单。</td>
+</tr>
+<tr>
+<td>支出的类别有误</td>
+<td>在 <strong>交易记录</strong> 中选中该交易，点击 <strong>更改分类</strong>。</td>
+</tr>
+<tr>
+<td>某一年的支出显得较少</td>
+<td>可能缺少月份。请在 <strong>年度对比</strong> 中比较。</td>
+</tr>
+<tr>
+<td>Excel 文件没有更新</td>
+<td>如果文件已打开，请先关闭。</td>
+</tr>
+<tr>
+<td>Google 每周都要求授权</td>
+<td>缺少第 13 节的第 4 步。</td>
+</tr>
+<tr>
+<td>提示程序已打开</td>
+<td>请在任务栏中查找。如果没有，请重新启动电脑。</td>
+</tr>
+<tr>
+<td>意外错误</td>
+<td>详细信息在数据文件夹中的 <code>logs</code> 文件夹里。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="17">17. 程序不具备的功能</h2>
+<ul>
+<li>不连接银行，也不转移资金。</li>
+<li>不读取 PDF。</li>
+<li>不能在两台电脑上同时使用同一份数据。</li>
+<li>不能代替税务顾问：报表不是纳税申报表。</li>
+</ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Personal Finance Manager usa PySide6 y Qt, de The Qt Company, con licencia LGPL 3.0 (LGPL-3.0.txt, que complementa a GPL-3.0.txt).
+Van sin modificar, como bibliotecas sueltas en la carpeta _internal, y se pueden sustituir por otra versión compatible.
+Su código está en https://code.qt.io y el de este programa en https://github.com/DVG050682/Personal-finalcial-manager
+
+En las demás carpetas están las licencias de los otros componentes.

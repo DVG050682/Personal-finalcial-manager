@@ -9,7 +9,7 @@ from ..core.enums import CardType, ClassificationStatus, LinkKind, LinkStatus, T
 from ..core.errors import AppError
 from ..db.engine import Database
 from ..db.models import Account, Card, Transaction, Transfer
-from ..finance.links import Item, Link, find_card_payments, find_refunds, find_transfers
+from ..finance.links import Item, Link, find_card_payments, find_refunds, find_transfers, says_transfer
 
 _TYPES = {LinkKind.INTERNAL: TransactionType.TRANSFER, LinkKind.CARD_PAYMENT: TransactionType.CARD_PAYMENT,
           LinkKind.SAVINGS: TransactionType.SAVINGS, LinkKind.CASH: TransactionType.CASH_WITHDRAWAL}
@@ -53,7 +53,9 @@ class LinkService:
 
     @staticmethod
     def _item(t: Transaction, types: dict[int, str], cards: dict[int, Card]) -> Item:
-        settled = t.category_id is not None or t.classification_status == ClassificationStatus.USER
+        # Lo que dice una regla no impide ver un traspaso si el texto lo nombra: «TRASPASO DE NOMINA» no es una nómina.
+        settled = t.classification_status == ClassificationStatus.USER or \
+            t.category_id is not None and not says_transfer(t.normalized_concept)
         return Item(t.id, t.operation_date, t.amount, t.currency, t.account_id, types[t.account_id], t.normalized_concept,
                     concept_key(t.normalized_concept), t.type, t.card_id if t.card_id in cards else None, t.merchant_id, settled)
 

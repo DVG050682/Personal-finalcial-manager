@@ -218,3 +218,16 @@ def test_pay_by_hand(app, account_id):
                                       ({"end": date(2020, 1, 1)}, "error.period_order")])
 def test_invalid_recurring(app, bad, key):
     fails(key, app.recurring.save, rent(**bad))
+
+
+def test_rule_category_does_not_hide_a_transfer(app, account_id):
+    """«TRASPASO DE NOMINA» encaja con la regla de las nóminas, pero no es un ingreso."""
+    savings = app.people.save_account(name="Ahorro", type="savings", currency="EUR", holder_ids=[1], bank="Uno")
+    put(app, account_id, "TRASPASO A AHORRO", "-200", date(2026, 3, 5))
+    put(app, savings, "TRASPASO DE NOMINA", "200", date(2026, 3, 6))
+    put(app, account_id, "MERCADONA", "-30", date(2026, 3, 5))
+    put(app, savings, "NOMINA", "30", date(2026, 3, 5))  # esto sí es una nómina, aunque coincida el importe
+    app.classification.classify_pending()
+    assert app.links.detect() == {"confirmed": 1, "proposed": 0}
+    t = total(app)
+    assert (t.income, t.expense, t.saved) == (D(30), D(30), D(200))
