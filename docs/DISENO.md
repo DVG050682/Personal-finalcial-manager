@@ -1,6 +1,6 @@
 # Diseño
 
-Estado: validado el 31/12/2026. Fases 1 a 6 implementadas.
+Estado: validado el 31/12/2026. Fases 1 a 7 implementadas.
 
 ## 1. Análisis de los requisitos
 
@@ -40,7 +40,6 @@ Módulos previstos, que se crearán en su fase y no antes:
 
 | Módulo | Fase | Contenido |
 |---|---|---|
-| `pfm/ui/dashboard` | 7 | Gráficos |
 | `pfm/drive` | 8 | OAuth y sincronización |
 
 ### Estructura de carpetas
@@ -242,6 +241,14 @@ importe, categoría, comercio). Todo informe suma hechos, así que pantallas y E
 - Todo texto se escribe como texto: un concepto que empiece por «=» no se convierte en fórmula.
 - Sustitución: se escriben los tres aparte, se comprueba que ninguno esté abierto, se copian los anteriores y se cambian.
 - Escribir va en otro hilo (`ui/background.py`); leer y guardar en la base, siempre en el de la interfaz.
+
+## 5 sexies. Panel
+
+- `ui/dashboard/`: `charts.py` dibuja con QPainter (Qt Charts pesa mucho y no hace falta), `cards.py` son las tarjetas y
+  `page.py` reparte los datos. Los cálculos son los de `finance`; el panel no tiene cifras propias.
+- Los datos se leen al entrar. Cambiar un filtro recalcula en memoria.
+- Un mes sin movimientos queda en blanco, no a cero. Las variaciones comparan solo meses con datos en ambos años.
+- Los colores son fijos por significado (ingreso, gasto, ahorro, año anterior), nunca por posición, y siempre hay texto.
 
 ## 6. Riesgos técnicos
 

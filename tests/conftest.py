@@ -1,4 +1,5 @@
 import os
+import shutil
 from datetime import date
 from decimal import Decimal
 
@@ -23,10 +24,24 @@ def vault(monkeypatch):
     return saved
 
 
-@pytest.fixture
-def app(tmp_path):
-    a = App(DataPaths(tmp_path / "datos ñ 中"))
+@pytest.fixture(scope="session")
+def fresh_database(tmp_path_factory):
+    """Una base recién creada. Copiarla es mucho más rápido que migrar en cada prueba."""
+    a = App(DataPaths(tmp_path_factory.mktemp("plantilla")))
     a.open()
+    a.backups.export(a.paths.root / "copia.sqlite")
+    a.close()
+    return a.paths.root / "copia.sqlite"
+
+
+@pytest.fixture
+def app(tmp_path, fresh_database):
+    a = App(DataPaths(tmp_path / "datos ñ 中"))
+    a.paths.create()
+    shutil.copy(fresh_database, a.paths.database)
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(a.backups, "daily", lambda keep: None)  # en un primer arranque no hay copia diaria
+        a.open()
     yield a
     a.close()
 

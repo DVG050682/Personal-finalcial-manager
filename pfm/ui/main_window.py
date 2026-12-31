@@ -10,6 +10,7 @@ from .budgets_page import BudgetsPage
 from .categories_page import CategoriesPage
 from .classify_page import ClassifyPage
 from .analysis_page import AnalysisPage
+from .dashboard.page import DashboardPage
 from .home_page import HomePage
 from .import_page import ImportPage
 from .links_page import LinksPage
@@ -38,7 +39,7 @@ def apply_language(code: str) -> None:
 
 
 class MainWindow(QMainWindow):
-    PAGES = (("home", HomePage), ("import", ImportPage), ("classify", ClassifyPage), ("movements", MovementsPage),
+    PAGES = (("home", HomePage), ("dashboard", DashboardPage), ("import", ImportPage), ("classify", ClassifyPage), ("movements", MovementsPage),
              ("links", LinksPage), ("payments", PaymentsPage), ("budgets", BudgetsPage), ("analysis", AnalysisPage),
              ("reports", ReportsPage), ("accounts", AccountsPage), ("categories", CategoriesPage),
              ("backups", BackupsPage), ("settings", SettingsPage))
@@ -51,7 +52,7 @@ class MainWindow(QMainWindow):
         self.reports = ReportRunner(app)
         self.resize(1240, 760)
         self.setMinimumSize(860, 540)
-        self.build("home")
+        self.build("dashboard" if app.people.transaction_count() else "home")
 
     def build(self, page: str) -> None:
         """Crea la ventana en el idioma actual. Se repite al cambiar de idioma o restaurar una copia."""

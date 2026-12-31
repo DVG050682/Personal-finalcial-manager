@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para Windows que reunirá los gastos e ingresos de la familia en una base de datos local.
 
-**Versión 0.6.0.0 · Fase 6 de 9 (informes en Excel) · pendiente de probar con extractos reales.**
+**Versión 0.7.0.0 · Fase 7 de 9 (panel visual) · pendiente de probar con extractos reales.**
 
 ## Ejecutar
 
@@ -58,6 +58,8 @@ Son de solo salida: lo que se escriba en ellos se pierde. Si uno está abierto e
 ## Qué hace hoy
 
 - Importa extractos de varios bancos, cuentas y meses a la vez, detecta los repetidos y comprueba que cuadre el saldo.
+- Panel con las cifras del mes y del año, gráficos, presupuestos, próximos pagos y gasto por persona. Pulsa un mes o una
+  categoría para ver su detalle; cada gráfico se puede ver también como tabla.
 - Consulta de los movimientos guardados, con el documento del que salió cada uno, y cambio de su categoría.
 - Movimientos manuales, corrección de tipo, categoría, reparto y periodo, y anulación recuperable.
 - Gastos recurrentes, con sugerencias a partir de lo que ya se repite, enlazados con su pago real.
@@ -103,6 +105,6 @@ Para cambiar el esquema, modifica los modelos y crea una migración. Revísala a
 | 4 | Motor financiero | Hecha |
 | 5 | Análisis | Hecha |
 | 6 | Excel | Hecha; abierta sin errores en Excel 2007 |
-| 7 | Panel visual | |
+| 7 | Panel visual | Hecha |
 | 8 | Google Drive | |
 | 9 | Pruebas finales e instalador | |

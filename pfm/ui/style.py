@@ -7,6 +7,9 @@ QListWidget#nav::item:selected { background: #1f7a6d; color: white; }
 QLabel#title { font-size: 18pt; font-weight: 600; }
 QLabel#subtitle { font-size: 12pt; font-weight: 600; }
 QLabel#figure { font-size: 22pt; font-weight: 600; color: #1f7a6d; }
+QLabel#number { font-size: 17pt; font-weight: 600; }
+QWidget#board, QScrollArea { background: transparent; }
+QFrame#card QStackedWidget { background: transparent; }
 QLabel#help { color: #52606d; }
 QLabel#warning { background: #fff3cd; border: 1px solid #f0d58c; border-radius: 6px; padding: 10px; }
 QFrame#card { background: white; border: 1px solid #dde3ea; border-radius: 8px; }
