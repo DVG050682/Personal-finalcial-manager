@@ -1,7 +1,13 @@
 """Base de los formularios. Si los datos no valen, el formulario sigue abierto."""
-from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout, QWidget
+from datetime import date
+from decimal import Decimal
 
+from PySide6.QtWidgets import (QComboBox, QDateEdit, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QVBoxLayout,
+                               QWidget)
+
+from ..core.enums import Ownership
 from ..core.errors import AppError
+from ..finance.periods import split
 from ..i18n import language, tr
 from ..services.app import App
 from .common import attempt
@@ -67,3 +73,55 @@ class CategoryBox(QComboBox):
         if self.currentIndex() < 0:
             raise AppError("error.category_required")
         return self.currentData()
+
+
+def date_field(day: date | None = None) -> QDateEdit:
+    field = QDateEdit(day or date.today())
+    field.setCalendarPopup(True)
+    field.setMinimumHeight(32)
+    field.setDisplayFormat("yyyy-MM-dd" if language() == "zh" else "dd/MM/yyyy")
+    return field
+
+
+def picked(field: QDateEdit) -> date:
+    return field.date().toPython()
+
+
+class OwnerBox(QWidget):
+    """De quién es: una persona, conjunto o repartido por porcentajes."""
+
+    def __init__(self, app: App, ownership: str = Ownership.JOINT, user_id: int | None = None, shares: dict | None = None):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.kind = combo([(tr(f"ownership.{o}"), o) for o in Ownership], ownership)
+        self.people = [u for u in app.people.users() if u.active or u.id == user_id or u.id in (shares or {})]
+        self.person = combo([(u.name, u.id) for u in self.people], user_id)
+        layout.addWidget(self.kind)
+        layout.addWidget(self.person)
+        self.percents, self.box = {}, QWidget()
+        form = QFormLayout(self.box)
+        form.setContentsMargins(0, 0, 0, 0)
+        even = split(Decimal(100), [1] * len(self.people)) if self.people else []
+        for user, part in zip(self.people, even):
+            spin = QDoubleSpinBox()
+            spin.setRange(0, 100)
+            spin.setSuffix(" %")
+            spin.setValue(float(shares.get(user.id, 0) if shares else part))
+            spin.setMinimumHeight(30)
+            self.percents[user.id] = spin
+            form.addRow(user.name, spin)
+        layout.addWidget(self.box)
+        self.kind.currentIndexChanged.connect(self._show)
+        self._show()
+
+    def _show(self) -> None:
+        self.person.setVisible(self.kind.currentData() == Ownership.INDIVIDUAL)
+        self.box.setVisible(self.kind.currentData() == Ownership.SHARED)
+        if self.window().isVisible():
+            self.window().adjustSize()
+
+    def value(self) -> tuple[Ownership, int | None, dict[int, Decimal]]:
+        # El control solo da `float`: se pasa por texto con sus dos decimales.
+        shares = {u: Decimal(f"{spin.value():.2f}") for u, spin in self.percents.items()}
+        return Ownership(self.kind.currentData()), self.person.currentData(), {u: p for u, p in shares.items() if p}

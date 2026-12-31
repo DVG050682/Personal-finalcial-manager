@@ -1,7 +1,7 @@
 """Una importación de principio a fin: filas por revisar, decisiones del usuario y confirmación."""
 import logging
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -17,6 +17,7 @@ from ..db.engine import Database
 from ..db.models import (Account, Card, ImportBatch, ImportFile, StagedTransaction, Transaction,
                          TransactionSource)
 from ..db.types import utc_now
+from ..finance.links import guess_type
 from ..importing.duplicates import WINDOW, Entry, Statement, find_duplicates, fingerprint
 from ..importing.extract import Extraction, normalized_concept
 from .backups import IMPORT, BackupService
@@ -29,16 +30,16 @@ BLOCKING = {"date", "amount", "concept", "currency"}  # sin esto no se puede imp
 _AUTOMATIC = {DuplicateStatus.NEW: StagedDecision.IMPORT, DuplicateStatus.CONFIRMED: StagedDecision.SKIP}
 
 
-def _ledger(account_id: int, card: Card | None) -> str:
+def _is_credit(card: Card | None) -> bool:
+    return card is not None and card.type == CardType.CREDIT
+
+
+def ledger_key(account_id: int, card: Card | None) -> str:
     """Lo que se compara entre sí. Una tarjeta de crédito tiene sus propios movimientos; una de débito, los de la cuenta."""
-    return f"card:{card.id}" if card and card.type == CardType.CREDIT else f"account:{account_id}"
+    return f"card:{card.id}" if _is_credit(card) else f"account:{account_id}"
 
 
-def _default_type(amount: Decimal) -> TransactionType:
-    return TransactionType.INCOME if amount > 0 else TransactionType.EXPENSE
-
-
-def _sign_fits(type_: TransactionType, amount: Decimal) -> bool:
+def sign_fits(type_: TransactionType, amount: Decimal) -> bool:
     if type_ == TransactionType.EXPENSE:
         return amount <= 0
     return amount >= 0 or type_ not in (TransactionType.INCOME, TransactionType.REFUND)
@@ -46,9 +47,9 @@ def _sign_fits(type_: TransactionType, amount: Decimal) -> bool:
 
 class ImportService:
     def __init__(self, db: Database, backups: BackupService, statements: StatementService,
-                 classification: ClassificationService):
+                 classification: ClassificationService, after: Callable[[], object]):
         self._db, self._backups, self._statements = db, backups, statements
-        self._classification = classification
+        self._classification, self._after = classification, after  # `after`: qué hacer con los movimientos nuevos
 
     # --- consultas -----------------------------------------------------------------------
     def open_batch(self) -> ImportBatch | None:
@@ -157,8 +158,8 @@ class ImportService:
                 operation_date=row.date, booking_date=row.booking_date, concept=row.concept or None,
                 normalized_concept=concept or None, amount=row.amount, currency=row.currency, balance_after=row.balance,
                 bank_reference=row.reference, account_id=account.id, card_id=draft.card_id,
-                type=None if row.amount is None else _default_type(row.amount), problems=row.problems,
-                fingerprint=fingerprint(_ledger(account.id, card), row.date, row.amount, concept) if complete else None))
+                type=None if row.amount is None else guess_type(concept, row.amount, _is_credit(card)), problems=row.problems,
+                fingerprint=fingerprint(ledger_key(account.id, card), row.date, row.amount, concept) if complete else None))
 
     # --- duplicados ----------------------------------------------------------------------
     def _analyze(self, s: Session, batch_id: int) -> None:
@@ -172,7 +173,7 @@ class ImportService:
         for r in rows:
             if r.fingerprint and r.operation_date and r.amount is not None:
                 files.setdefault(r.import_file_id, []).append(Entry(
-                    ("row", r.id), _ledger(r.account_id, cards.get(r.card_id)), r.operation_date, r.amount,
+                    ("row", r.id), ledger_key(r.account_id, cards.get(r.card_id)), r.operation_date, r.amount,
                     r.normalized_concept or "", r.fingerprint, r.balance_after, r.bank_reference,
                     periods=[periods[r.import_file_id]] if r.import_file_id in periods else []))
         previous = s.scalars(select(ImportFile).where(ImportFile.status == ImportFileStatus.IMPORTED,
@@ -198,7 +199,7 @@ class ImportService:
     def _statement(file: ImportFile, cards: dict[int, Card]) -> Statement | None:
         """Con saltos de saldo no sirve: podría faltar justo lo que se repite."""
         sound = file.period_start and not (file.warnings or {}).get("balance_breaks")
-        return Statement(_ledger(file.account_id, cards.get(file.card_id)), file.period_start, file.period_end,
+        return Statement(ledger_key(file.account_id, cards.get(file.card_id)), file.period_start, file.period_end,
                          file.opening_balance, file.closing_balance) if sound else None
 
     @staticmethod
@@ -222,7 +223,7 @@ class ImportService:
             Transaction.account_id.in_({r.account_id for r in rows}), ImportFile.period_start.is_not(None))
         for tx, start, end in s.execute(sources):
             periods.setdefault(tx, []).append((start, end))
-        return [Entry(("transaction", t.id), _ledger(t.account_id, cards.get(t.card_id)), t.operation_date, t.amount,
+        return [Entry(("transaction", t.id), ledger_key(t.account_id, cards.get(t.card_id)), t.operation_date, t.amount,
                       t.normalized_concept, t.fingerprint, t.balance_after, t.bank_reference, t.origin == Origin.MANUAL,
                       periods.get(t.id, [])) for t in found]
 
@@ -248,8 +249,8 @@ class ImportService:
             elif field not in ("operation_date", "amount", "currency"):
                 raise ValueError(field)
             setattr(row, field, value or (value if field == "amount" else None))
-            if field == "amount" and (row.type is None or not _sign_fits(row.type, value)):
-                row.type = _default_type(value)
+            if field == "amount" and (row.type is None or not sign_fits(row.type, value)):
+                row.type = guess_type(row.normalized_concept or "", value, _is_credit(s.get(Card, row.card_id or 0)))
             self._recheck(s, row)
             row.decided_by_user = False
             self._analyze(s, batch_id)
@@ -261,7 +262,7 @@ class ImportService:
         row.problems = [p for p in row.problems or () if p not in missing] + [p for p, bad in missing.items() if bad]
         if row.fingerprint is None and not BLOCKING - {"currency"} & set(row.problems):
             card = s.get(Card, row.card_id) if row.card_id else None
-            row.fingerprint = fingerprint(_ledger(row.account_id, card), row.operation_date, row.amount,
+            row.fingerprint = fingerprint(ledger_key(row.account_id, card), row.operation_date, row.amount,
                                           row.normalized_concept)
 
     def set_account(self, ids: Iterable[int], account_id: int, card_id: int | None = None) -> None:
@@ -276,7 +277,7 @@ class ImportService:
     def set_type(self, ids: Iterable[int], type_: TransactionType) -> None:
         with self._db.session() as s:
             for row in self._editable(s, ids)[1]:
-                if row.amount is not None and not _sign_fits(type_, row.amount):
+                if row.amount is not None and not sign_fits(type_, row.amount):
                     raise AppError("error.type_sign")
                 row.type = type_
 
@@ -339,6 +340,7 @@ class ImportService:
                 file.status, file.rows_imported, file.imported_at = ImportFileStatus.IMPORTED, imported[file.id], utc_now()
             batch.status, batch.finished_at = BatchStatus.CONFIRMED, utc_now()
             batch.summary = (batch.summary or {}) | summary
+        self._after()
         log.info("Importación %s confirmada: %s movimientos", batch_id, summary["to_import"])
         return summary
 

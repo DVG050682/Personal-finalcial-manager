@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para Windows que reunirá los gastos e ingresos de la familia en una base de datos local.
 
-**Versión 0.3.0.0 · Fase 3 de 9 (clasificación) · pendiente de probar con extractos reales.**
+**Versión 0.4.0.0 · Fase 4 de 9 (motor financiero) · pendiente de probar con extractos reales.**
 
 ## Ejecutar
 
@@ -39,10 +39,23 @@ categorías. Los conceptos de transferencias, Bizum, nóminas y otros que suelen
 en otro tipo de concepto podría pasar el filtro: antes de una consulta manual se ve lo que se enviará; tras importar es automática.
 Opus 5.6 exige que Anthropic conserve las consultas 30 días.
 
+## Que las cifras sean ciertas
+
+- **Traspasos y tarjetas.** Mover dinero entre tus cuentas o pagar la tarjeta no es gastar. Lo inequívoco se vincula solo; lo
+  dudoso espera en «Vínculos» y, hasta que decidas, cuenta como gasto e ingreso.
+- **Pago de la tarjeta.** Solo deja de contar cuando están importadas las compras de esa tarjeta. Si no, el gasto desaparecería.
+- **Efectivo.** Sacar dinero del cajero no es un gasto: anota a mano lo que pagues con él.
+- **Real y normalizado.** Un alquiler anual de 12.000 € es un gasto real de 12.000 € en enero y uno normalizado de 1.000 € al mes.
+- **Familia.** Cada movimiento es de una persona, conjunto o compartido por porcentajes. Sigue siendo uno solo.
+- **Otras monedas.** Solo se suman si añades su cambio en «Configuración»; si falta, se avisa.
+
 ## Qué hace hoy
 
 - Importa extractos de varios bancos, cuentas y meses a la vez, detecta los repetidos y comprueba que cuadre el saldo.
 - Consulta de los movimientos guardados, con el documento del que salió cada uno, y cambio de su categoría.
+- Movimientos manuales, corrección de tipo, categoría, reparto y periodo, y anulación recuperable.
+- Gastos recurrentes, con sugerencias a partir de lo que ya se repite, enlazados con su pago real.
+- Resumen por meses y categorías, de la familia o de cada persona.
 - Clasificación por reglas, por lo aprendido de ti y, si la activas, por IA.
 - Personas, cuentas (también conjuntas y de efectivo) y tarjetas: añadir, editar, activar y desactivar.
 - Categorías propias, además de las iniciales en los tres idiomas.
@@ -50,8 +63,6 @@ Opus 5.6 exige que Anthropic conserve las consultas 30 días.
 - Español, inglés y chino simplificado. Cambia al momento en Configuración.
 - Si la base está dañada al arrancar, ofrece restaurar la última copia y conserva el archivo dañado.
 
-Aún no reconoce transferencias ni pagos de tarjeta (Fase 4): se marcan a mano en la revisión.
-Por ahora, de un movimiento ya guardado solo se puede cambiar la categoría.
 La IA se ha probado con respuestas simuladas, no con una clave real.
 Las traducciones al inglés y al chino no las ha revisado una persona que hable esos idiomas.
 
@@ -79,7 +90,7 @@ Para cambiar el esquema, modifica los modelos y crea una migración. Revísala a
 | 1 | Arquitectura y base de datos | Hecha y validada |
 | 2 | Importación | Hecha; probada solo con extractos inventados |
 | 3 | Clasificación | Hecha; IA sin probar con el servicio real |
-| 4 | Motor financiero | |
+| 4 | Motor financiero | Hecha |
 | 5 | Análisis | |
 | 6 | Excel | |
 | 7 | Panel visual | |

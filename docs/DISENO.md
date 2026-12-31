@@ -1,6 +1,6 @@
 # Diseño
 
-Estado: validado el 31/12/2026. Fases 1 a 3 implementadas.
+Estado: validado el 31/12/2026. Fases 1 a 4 implementadas.
 
 ## 1. Análisis de los requisitos
 
@@ -26,6 +26,7 @@ ui            PySide6. Pinta y recoge datos; no contiene reglas de negocio
 services      Casos de uso: personas y cuentas, categorías, ajustes, copias, arranque
 db            Modelos SQLAlchemy, tipos propios, auditoría y migraciones Alembic
 core          Enumerados, monedas, IBAN, rutas y errores. Sin dependencias
+finance       Totales, prorrateo, reparto, vínculos y recurrentes. Cálculo puro con Decimal
 classification Reglas, anonimización y cliente de la IA. Lógica pura
 importing     Lectura de extractos, formatos y duplicados. Lógica pura: ni base de datos ni ventanas
 i18n          Textos en JSON (es, en, zh). Lo usan ui y, más adelante, los informes
@@ -38,7 +39,7 @@ Módulos previstos, que se crearán en su fase y no antes:
 
 | Módulo | Fase | Contenido |
 |---|---|---|
-| `pfm/finance` | 4 y 5 | Totales, transferencias, prorrateo, reparto, presupuestos, calendario, comparador |
+| `pfm/finance` (ampliación) | 5 | Presupuestos, calendario, comparador |
 | `pfm/reports` | 6 | Los tres Excel |
 | `pfm/ui/dashboard` | 7 | Gráficos |
 | `pfm/drive` | 8 | OAuth y sincronización |
@@ -198,6 +199,28 @@ larga) y expresión regular. Nada cambia lo que ha decidido el usuario.
   Cada respuesta se guarda en `ai_classification_cache` y no se vuelve a preguntar mientras no cambien las categorías activas.
   Por debajo de la seguridad mínima (80 %) queda ambigua y como sugerencia: decide el usuario.
 - **Clave de API** en el Administrador de credenciales, nunca en la base, las copias ni los registros.
+
+## 5 ter. Motor financiero
+
+`FinanceService.ledger()` lee los movimientos y los pasa a la moneda principal. `facts()` los convierte en «hechos» (mes, flujo,
+importe, categoría, comercio). Todo informe suma hechos, así que pantallas y Excel no pueden dar cifras distintas.
+
+| Tipo | Cuenta como |
+|---|---|
+| Gasto | Gasto |
+| Reembolso | Gasto negativo, en la fecha del reembolso y con la categoría de la compra |
+| Ingreso | Ingreso |
+| Ahorro | Traspaso a ahorro. Una vez por operación, aunque se vean las dos cuentas |
+| Retirada de efectivo | Efectivo. Ni gasto ni ingreso |
+| Transferencia interna, pago de tarjeta | Nada |
+
+- **Vínculos.** Se confirma solo si hay una única pareja posible, en 3 días, y ambos textos indican traspaso. Un rechazo se
+  recuerda. Cambiar el tipo a mano o anular deshace el vínculo.
+- **Prorrateo.** Meses completos: partes iguales. Si no, por días. El último céntimo siempre cuadra (`split`).
+- **Conjunto.** A partes iguales entre los titulares de la cuenta; si tiene uno solo, entre todas las personas activas.
+- **Recurrentes.** Los pagos previstos se generan a 13 meses vista. Se enlazan solos si coinciden importe (±2 %, o ±35 % si es
+  aproximado), fecha (±12 días) y nombre o comercio, y solo hay un candidato. El movimiento hereda el periodo a prorratear.
+- **Tipos de cambio** escritos por el usuario: el último anterior a la fecha del movimiento.
 
 ## 6. Riesgos técnicos
 

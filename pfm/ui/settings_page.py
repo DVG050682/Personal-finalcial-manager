@@ -13,6 +13,7 @@ from ..services.classification import AI_KEY
 from ..services.secrets import get_secret, set_secret
 from .common import attempt, button, label
 from .forms import combo
+from .rates_dialog import RatesDialog
 
 
 class SettingsPage(QWidget):
@@ -43,7 +44,11 @@ class SettingsPage(QWidget):
         form = QFormLayout()
         form.setSpacing(12)
         form.addRow(tr("settings.language"), self.language)
-        form.addRow(tr("settings.currency"), self.currency)
+        currency = QHBoxLayout()
+        currency.addWidget(self.currency)
+        currency.addWidget(button(tr("settings.rates"), lambda: RatesDialog(self, self.app).exec()))
+        currency.addStretch()
+        form.addRow(tr("settings.currency"), currency)
         form.addRow("", label(tr("settings.currency_help"), "help"))
         form.addRow(tr("settings.backup_keep"), self.keep)
         form.addRow(tr("settings.data_folder"), folder)

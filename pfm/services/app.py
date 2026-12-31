@@ -10,9 +10,13 @@ from ..db.seed_rules import seed_rules
 from .backups import MIGRATION, BackupService, check_database
 from .categories import CategoryService
 from .classification import ClassificationService
+from .finance import FinanceService
 from .imports import ImportService
+from .links import LinkService
 from .movements import MovementService
 from .people import PeopleService
+from .rates import RateService
+from .recurring import RecurringService
 from .settings import SettingsService
 from .statements import StatementService
 
@@ -46,15 +50,25 @@ class App:
         self.people = PeopleService(db)
         self.categories = CategoryService(db)
         self.classification = ClassificationService(db, self.settings)
-        self.movements = MovementService(db)
+        self.links = LinkService(db)
+        self.movements = MovementService(db, self.links)
+        self.recurring = RecurringService(db)
+        self.rates = RateService(db, self.settings)
+        self.finance = FinanceService(db, self.settings)
         self.statements = StatementService(db)
-        self.imports = ImportService(db, self.backups, self.statements, self.classification)
+        self.imports = ImportService(db, self.backups, self.statements, self.classification, self.connect)
+        self.recurring.sync()
         if revision is not None:
             try:
                 self.backups.daily(self.settings.get("backup_keep"))
             except Exception:  # sin espacio, por ejemplo: no debe impedir usar el programa
                 self.backup_failed = True
                 log.exception("No se pudo hacer la copia automática")
+
+    def connect(self) -> None:
+        """Relaciona los movimientos nuevos entre sí y con los pagos previstos."""
+        self.links.detect()
+        self.recurring.sync()
 
     def restore(self, backup: Path) -> Path | None:
         """Restaura y vuelve a abrir. Si la copia no sirve, sigue abierta la base actual."""

@@ -8,9 +8,12 @@ from .ai_runner import AIRunner
 from .backups_page import BackupsPage
 from .categories_page import CategoriesPage
 from .classify_page import ClassifyPage
+from .analysis_page import AnalysisPage
 from .home_page import HomePage
 from .import_page import ImportPage
+from .links_page import LinksPage
 from .movements_page import MovementsPage
+from .payments_page import PaymentsPage
 from .settings_page import SettingsPage
 
 _QT = {"es": (QLocale.Language.Spanish, "qtbase_es"), "en": (QLocale.Language.English, "qtbase_en"),
@@ -33,6 +36,7 @@ def apply_language(code: str) -> None:
 
 class MainWindow(QMainWindow):
     PAGES = (("home", HomePage), ("import", ImportPage), ("classify", ClassifyPage), ("movements", MovementsPage),
+             ("links", LinksPage), ("payments", PaymentsPage), ("analysis", AnalysisPage),
              ("accounts", AccountsPage), ("categories", CategoriesPage), ("backups", BackupsPage), ("settings", SettingsPage))
 
     def __init__(self, app: App):
