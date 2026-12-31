@@ -1,6 +1,6 @@
 # Diseño
 
-Estado: validado el 31/12/2026. Fases 1 a 5 implementadas.
+Estado: validado el 31/12/2026. Fases 1 a 6 implementadas.
 
 ## 1. Análisis de los requisitos
 
@@ -29,7 +29,8 @@ core          Enumerados, monedas, IBAN, rutas y errores. Sin dependencias
 finance       Totales, prorrateo, reparto, vínculos y recurrentes. Cálculo puro con Decimal
 classification Reglas, anonimización y cliente de la IA. Lógica pura
 importing     Lectura de extractos, formatos y duplicados. Lógica pura: ni base de datos ni ventanas
-i18n          Textos en JSON (es, en, zh). Lo usan ui y, más adelante, los informes
+reports       Contenido de los informes por idioma y escritura en Excel. No toca la base de datos
+i18n          Textos en JSON (es, en, zh). Lo usan ui y los informes
 ```
 
 `services`, `db` y `core` no importan PySide6 (hay una prueba que lo vigila), así que se prueban sin abrir ventanas.
@@ -39,7 +40,6 @@ Módulos previstos, que se crearán en su fase y no antes:
 
 | Módulo | Fase | Contenido |
 |---|---|---|
-| `pfm/reports` | 6 | Los tres Excel |
 | `pfm/ui/dashboard` | 7 | Gráficos |
 | `pfm/drive` | 8 | OAuth y sincronización |
 
@@ -231,6 +231,17 @@ importe, categoría, comercio). Todo informe suma hechos, así que pantallas y E
   categoría incluye sus subcategorías. En uno anual cuenta todo el año.
 - **Calendario.** «Vencido», «pendiente» (30 días) y «previsto» se calculan al mirar. Un pago hecho a mano crea su movimiento; si
   después llega el del banco, la importación lo señala como posible duplicado.
+
+## 5 quinquies. Informes
+
+- `services/reports.py` lee todo una vez (`ReportData`, sin idioma). `content.py` lo pone en palabras en cada idioma y
+  `workbook.py` lo escribe. Al salir del mismo objeto y ordenarse por importe, fecha o identificador (nunca por el texto), los
+  tres archivos tienen la misma cifra en la misma celda; una prueba lo compara celda a celda.
+- Las celdas llevan valores, no fórmulas: el prorrateo y el reparto no se pueden expresar de forma legible, y un archivo
+  escrito por programa no guarda el resultado de sus fórmulas, así que en Drive o en el móvil se vería vacío.
+- Todo texto se escribe como texto: un concepto que empiece por «=» no se convierte en fórmula.
+- Sustitución: se escriben los tres aparte, se comprueba que ninguno esté abierto, se copian los anteriores y se cambian.
+- Escribir va en otro hilo (`ui/background.py`); leer y guardar en la base, siempre en el de la interfaz.
 
 ## 6. Riesgos técnicos
 

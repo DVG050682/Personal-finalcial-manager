@@ -19,6 +19,7 @@ from .movements import MovementService
 from .people import PeopleService
 from .rates import RateService
 from .recurring import RecurringService
+from .reports import ReportService
 from .settings import SettingsService
 from .statements import StatementService
 
@@ -59,6 +60,7 @@ class App:
         self.budgets = BudgetService(db, self.settings)
         self.calendar = CalendarService(db, self.recurring, self.movements)
         self.finance = FinanceService(db, self.settings)
+        self.reports = ReportService(db, self.paths, self.settings, self.finance, self.budgets)
         self.statements = StatementService(db)
         self.imports = ImportService(db, self.backups, self.statements, self.classification, self.connect)
         self.recurring.sync()

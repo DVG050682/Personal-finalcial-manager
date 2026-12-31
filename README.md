@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para Windows que reunirá los gastos e ingresos de la familia en una base de datos local.
 
-**Versión 0.5.0.0 · Fase 5 de 9 (análisis) · pendiente de probar con extractos reales.**
+**Versión 0.6.0.0 · Fase 6 de 9 (informes en Excel) · pendiente de probar con extractos reales.**
 
 ## Ejecutar
 
@@ -49,6 +49,12 @@ Opus 5.6 exige que Anthropic conserve las consultas 30 días.
 - **Familia.** Cada movimiento es de una persona, conjunto o compartido por porcentajes. Sigue siendo uno solo.
 - **Otras monedas.** Solo se suman si añades su cambio en «Configuración»; si falta, se avisa.
 
+## Informes en Excel
+
+`Finanzas_ES.xlsx`, `Finances_EN.xlsx` y `Finances_ZH.xlsx` se actualizan al confirmar una importación o desde «Informes de Excel».
+Cada vez se rehacen enteros, con todo el historial; los 10 juegos anteriores quedan en la subcarpeta `Anteriores`.
+Son de solo salida: lo que se escriba en ellos se pierde. Si uno está abierto en Excel, no se cambia ninguno y se avisa.
+
 ## Qué hace hoy
 
 - Importa extractos de varios bancos, cuentas y meses a la vez, detecta los repetidos y comprueba que cuadre el saldo.
@@ -59,6 +65,7 @@ Opus 5.6 exige que Anthropic conserve las consultas 30 días.
   Si un año está incompleto, se avisa y se comparan solo los meses equivalentes.
 - Presupuestos mensuales y anuales, con avisos al 70, 90 y 100 % (o los que elijas).
 - Calendario de pagos a 30, 60 y 90 días, con lo vencido. Lo previsto nunca suma como gasto.
+- Tres Excel con los mismos datos (español, inglés y chino): resúmenes, listados, presupuestos, calendario y gráficos.
 - Clasificación por reglas, por lo aprendido de ti y, si la activas, por IA.
 - Personas, cuentas (también conjuntas y de efectivo) y tarjetas: añadir, editar, activar y desactivar.
 - Categorías propias, además de las iniciales en los tres idiomas.
@@ -95,7 +102,7 @@ Para cambiar el esquema, modifica los modelos y crea una migración. Revísala a
 | 3 | Clasificación | Hecha; IA sin probar con el servicio real |
 | 4 | Motor financiero | Hecha |
 | 5 | Análisis | Hecha |
-| 6 | Excel | |
+| 6 | Excel | Hecha; abierta sin errores en Excel 2007 |
 | 7 | Panel visual | |
 | 8 | Google Drive | |
 | 9 | Pruebas finales e instalador | |

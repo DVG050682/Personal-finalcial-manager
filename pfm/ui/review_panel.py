@@ -19,6 +19,7 @@ _WIDTHS = {"date": 90, "concept": 260, "amount": 95, "currency": 65, "account": 
 
 class ReviewPanel(QWidget):
     finished = Signal()
+    confirmed = Signal()
 
     def __init__(self, app: App):
         super().__init__()
@@ -216,6 +217,7 @@ class ReviewPanel(QWidget):
         if attempt(self, run):
             QMessageBox.information(self, tr("review.title"), tr("import.done", count=counts["to_import"]))
             self.finished.emit()
+            self.confirmed.emit()
 
     def on_cancel(self) -> None:
         answer = QMessageBox.question(self, tr("review.title"), tr("review.cancel_question"),

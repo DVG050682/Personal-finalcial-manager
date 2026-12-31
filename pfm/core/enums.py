@@ -71,6 +71,11 @@ class TransactionType(StrEnum):
     REFUND = "refund"
 
 
+# Ni gasto ni ingreso: dinero que cambia de sitio.
+OUTSIDE_SPENDING = (TransactionType.TRANSFER, TransactionType.CARD_PAYMENT, TransactionType.SAVINGS,
+                    TransactionType.CASH_WITHDRAWAL)
+
+
 class Ownership(StrEnum):
     INDIVIDUAL = "individual"
     JOINT = "joint"

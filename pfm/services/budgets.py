@@ -1,5 +1,6 @@
 """Presupuestos con vigencia: cambiarlos no altera la comparación de los periodos pasados."""
 from calendar import monthrange
+from collections.abc import Iterable
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -12,6 +13,7 @@ from ..core.errors import AppError
 from ..db.engine import Database
 from ..db.models import Budget, BudgetAlert, Category
 from ..finance.budgets import DEFAULT_ALERTS, BudgetState, spent
+from ..finance.periods import Month
 from ..finance.totals import Basis, Scope
 from .finance import Ledger
 from .settings import SettingsService
@@ -71,12 +73,21 @@ class BudgetService:
 
     def states(self, ledger: Ledger, year: int, month: int, parents: dict[int, int], basis: Basis = Basis.REAL) -> list[BudgetState]:
         """Los vigentes ese mes, comparados con lo gastado."""
-        ends = {BudgetPeriod.MONTHLY: date(year, month, monthrange(year, month)[1]), BudgetPeriod.ANNUAL: date(year, 12, 31)}
+        return self.history(ledger, [(year, month)], parents, basis)[year, month]
+
+    def history(self, ledger: Ledger, months: Iterable[Month], parents: dict[int, int],
+                basis: Basis = Basis.REAL) -> dict[Month, list[BudgetState]]:
+        """Lo mismo para varios meses, leyendo una sola vez."""
         with self._db.session() as s:
             rows = list(s.scalars(select(Budget).options(selectinload(Budget.alerts)).where(Budget.currency == ledger.currency)))
-        rows = [b for b in rows if b.valid_from <= ends[b.period] and (b.valid_to is None or b.valid_to >= ends[b.period])]
+        rows.sort(key=lambda b: (b.period != BudgetPeriod.MONTHLY, b.user_id or 0, b.category_id or 0))
         facts = {user: ledger.facts(Scope(user), basis) for user in {b.user_id for b in rows}}
-        return [BudgetState(b.id, b.category_id, b.user_id, b.period, b.amount,
+        result = {}
+        for year, month in months:
+            ends = {BudgetPeriod.MONTHLY: date(year, month, monthrange(year, month)[1]), BudgetPeriod.ANNUAL: date(year, 12, 31)}
+            result[year, month] = [
+                BudgetState(b.id, b.category_id, b.user_id, b.period, b.amount,
                             spent(facts[b.user_id], b.period, year, month, b.category_id, parents),
                             tuple(a.threshold for a in b.alerts))
-                for b in sorted(rows, key=lambda b: (b.period != BudgetPeriod.MONTHLY, b.user_id or 0, b.category_id or 0))]
+                for b in rows if b.valid_from <= ends[b.period] and (b.valid_to is None or b.valid_to >= ends[b.period])]
+        return result

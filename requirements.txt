@@ -4,3 +4,4 @@ alembic>=1.20,<2
 python-calamine>=0.12,<1
 anthropic>=2.25,<3
 keyring>=25.7,<26
+openpyxl>=3.1,<4

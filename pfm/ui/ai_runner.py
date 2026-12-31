@@ -1,26 +1,28 @@
 import logging
-import threading
 
 from PySide6.QtCore import QObject, Signal
 
 from ..core.errors import AppError
 from ..i18n import language, tr
 from ..services.app import App
+from .background import Background
 from .common import error_text
 
 log = logging.getLogger(__name__)
 
 
 class AIRunner(QObject):
-    """Consulta a la IA sin congelar la ventana. Solo la llamada de red va en otro hilo; la base, siempre en este."""
+    """Consulta a la IA. Solo la llamada de red va en otro hilo."""
 
     finished = Signal(int, str)  # movimientos clasificados y, si lo hubo, el error
-    _answered = Signal(object, object)
 
     def __init__(self, app: App):
         super().__init__()
-        self.app, self.running = app, False
-        self._answered.connect(self._store)
+        self.app, self._work = app, Background()
+
+    @property
+    def running(self) -> bool:
+        return self._work.running
 
     def start(self) -> None:
         if self.running:
@@ -33,18 +35,9 @@ class AIRunner(QObject):
         if job is None:
             self.finished.emit(0, "")
             return
-        self.running = True
-        # «daemon»: cerrar el programa no espera a la respuesta.
-        threading.Thread(target=self._work, args=(job,), daemon=True).start()
-
-    def _work(self, job) -> None:
-        try:
-            self._answered.emit(job(), None)
-        except Exception as e:
-            self._answered.emit([], e)
+        self._work.start(job, self._store)
 
     def _store(self, answers, error) -> None:
-        self.running = False
         count = 0
         try:
             if error:

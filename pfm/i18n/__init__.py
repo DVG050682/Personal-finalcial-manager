@@ -1,5 +1,6 @@
 """Textos de la interfaz: tr("clave", dato=valor). Cada idioma es un archivo JSON en `locales`."""
 import json
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
@@ -23,5 +24,12 @@ def language() -> str:
 
 
 def tr(key: str, **params) -> str:
-    text = texts(_current).get(key) or texts("es").get(key, key)
-    return text.format(**params) if params else text
+    return translator(_current)(key, **params)
+
+
+def translator(code: str) -> Callable[..., str]:
+    """`tr` en un idioma concreto, para los informes."""
+    def translate(key: str, **params) -> str:
+        text = texts(code).get(key) or texts("es").get(key, key)
+        return text.format(**params) if params else text
+    return translate

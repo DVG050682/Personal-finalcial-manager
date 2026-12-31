@@ -15,6 +15,8 @@ from .import_page import ImportPage
 from .links_page import LinksPage
 from .movements_page import MovementsPage
 from .payments_page import PaymentsPage
+from .report_runner import ReportRunner
+from .reports_page import ReportsPage
 from .settings_page import SettingsPage
 
 _QT = {"es": (QLocale.Language.Spanish, "qtbase_es"), "en": (QLocale.Language.English, "qtbase_en"),
@@ -38,13 +40,15 @@ def apply_language(code: str) -> None:
 class MainWindow(QMainWindow):
     PAGES = (("home", HomePage), ("import", ImportPage), ("classify", ClassifyPage), ("movements", MovementsPage),
              ("links", LinksPage), ("payments", PaymentsPage), ("budgets", BudgetsPage), ("analysis", AnalysisPage),
-             ("accounts", AccountsPage), ("categories", CategoriesPage), ("backups", BackupsPage), ("settings", SettingsPage))
+             ("reports", ReportsPage), ("accounts", AccountsPage), ("categories", CategoriesPage),
+             ("backups", BackupsPage), ("settings", SettingsPage))
 
     def __init__(self, app: App):
         super().__init__()
         self.app = app
         self.ai = AIRunner(app)
         self.ai.finished.connect(self.on_ai)
+        self.reports = ReportRunner(app)
         self.resize(1240, 760)
         self.setMinimumSize(860, 540)
         self.build("home")
@@ -58,13 +62,14 @@ class MainWindow(QMainWindow):
         self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.pages = {}
         for name, factory in self.PAGES:
-            self.pages[name] = factory(self.app)
+            self.pages[name] = factory(self.app, self.reports) if factory is ReportsPage else factory(self.app)
             self.nav.addItem(tr(f"nav.{name}"))
             self.stack.addWidget(self.pages[name])
         # Con un temporizador: la página que avisa no puede destruirse mientras atiende su propio botón.
         self.pages["settings"].language_changed.connect(lambda: QTimer.singleShot(0, lambda: self.reload("settings")))
         self.pages["backups"].restored.connect(lambda: QTimer.singleShot(0, lambda: self.reload("backups")))
         self.pages["import"].started.connect(self.ai.start)
+        self.pages["import"].review.confirmed.connect(self.reports.automatic)
         self.pages["classify"].ask_ai.connect(self.ai.start)
         self.nav.currentRowChanged.connect(self.show_page)
         central = QWidget()

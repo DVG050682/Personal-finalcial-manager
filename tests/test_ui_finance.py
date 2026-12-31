@@ -1,10 +1,11 @@
 """Movimientos, vínculos, recurrentes, análisis y cambio de moneda, en la ventana."""
+import time
 from datetime import date, timedelta
 from decimal import Decimal as D
 
 import pytest
 from PySide6.QtCore import QDate
-from PySide6.QtWidgets import QDialog
+from PySide6.QtWidgets import QApplication, QDialog
 from test_analysis import two_years  # noqa: F401
 from test_ledger import get, put
 from test_ui import go, shown, window  # noqa: F401
@@ -199,3 +200,32 @@ def test_calendar(window, app, account_id, monkeypatch):  # noqa: F811
     tab.table.selectRow(0)
     tab.toggle.click()
     assert cells(tab.table, 0)[5] == "Descartado"
+
+
+def finish(runner):
+    limit = time.monotonic() + 30
+    while runner.running and time.monotonic() < limit:
+        QApplication.processEvents()
+        time.sleep(0.01)
+    assert not runner.running
+
+
+def test_reports_page(window, app, account_id, monkeypatch, tmp_path):
+    page = go(window, "reports")
+    assert cells(page.table, 0) == ["Español", "Finanzas_ES.xlsx", "Aún no"] and not page.open_file.isEnabled()
+    page.update_button.click()
+    assert not page.update_button.isEnabled()
+    finish(window.reports)
+    assert page.message.text() == "Informes creados." and page.update_button.isEnabled()
+    page.table.selectRow(0)
+    assert page.open_file.isEnabled() and cells(page.table, 0)[2] != "Aún no"
+    monkeypatch.setattr("pfm.ui.reports_page.QFileDialog.getExistingDirectory", lambda *a: str(tmp_path / "otra"))
+    page.on_change()
+    assert cells(page.table, 0)[2] == "Aún no"
+    page.auto.click()
+    window.pages["import"].review.confirmed.emit()
+    assert not window.reports.running and not app.settings.get("reports_auto")
+    page.auto.click()
+    window.pages["import"].review.confirmed.emit()
+    finish(window.reports)
+    assert (tmp_path / "otra" / "Finances_ZH.xlsx").exists()
