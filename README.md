@@ -2,7 +2,7 @@
 
 Aplicación de escritorio para Windows que reunirá los gastos e ingresos de la familia en una base de datos local.
 
-**Versión 0.7.0.0 · Fase 7 de 9 (panel visual) · pendiente de probar con extractos reales.**
+**Versión 0.8.0.0 · Fase 8 de 9 (Google Drive) · pendiente de probar con extractos reales.**
 
 ## Ejecutar
 
@@ -55,6 +55,21 @@ Opus 5.6 exige que Anthropic conserve las consultas 30 días.
 Cada vez se rehacen enteros, con todo el historial; los 10 juegos anteriores quedan en la subcarpeta `Anteriores`.
 Son de solo salida: lo que se escriba en ellos se pierde. Si uno está abierto en Excel, no se cambia ninguno y se avisa.
 
+## Google Drive (opcional)
+
+Sube los tres Excel a una carpeta de tu Drive y permite compartirla en modo lectura. La base y los extractos no se suben nunca.
+Google exige credenciales propias, que se crean gratis una sola vez en [console.cloud.google.com](https://console.cloud.google.com):
+
+1. Crea un proyecto y activa «Google Drive API».
+2. En «Google Auth platform», rellena la pantalla de consentimiento con público «External».
+3. En «Audience», pulsa «Publish app». Si se queda en «Testing», Google caduca el permiso cada 7 días.
+4. En «Clients», crea uno de tipo «Desktop app» y descarga su archivo JSON.
+5. En el programa, «Google Drive» → «Cargar credenciales…» → «Conectar cuenta».
+
+El programa pide solo el permiso `drive.file`: ve los archivos que crea, no el resto de tu Drive. Por eso la carpeta la crea él; después
+puedes moverla. Si alguien cambia un informe en Drive, se pregunta antes de sustituirlo. Las credenciales y el permiso se guardan
+en el Administrador de credenciales de Windows.
+
 ## Qué hace hoy
 
 - Importa extractos de varios bancos, cuentas y meses a la vez, detecta los repetidos y comprueba que cuadre el saldo.
@@ -75,13 +90,13 @@ Son de solo salida: lo que se escriba en ellos se pierde. Si uno está abierto e
 - Español, inglés y chino simplificado. Cambia al momento en Configuración.
 - Si la base está dañada al arrancar, ofrece restaurar la última copia y conserva el archivo dañado.
 
-La IA se ha probado con respuestas simuladas, no con una clave real.
+La IA y Google Drive se han probado con respuestas simuladas, no con una clave ni una cuenta reales.
 Las traducciones al inglés y al chino no las ha revisado una persona que hable esos idiomas.
 
 ## Dónde están los datos
 
 En `%LOCALAPPDATA%\PersonalFinanceManager`: `finance.sqlite`, `backups\` y `logs\`.
-Nada sale del ordenador, salvo lo descrito arriba si activas la IA. La base **no está cifrada**: la protege tu sesión de Windows.
+Nada sale del ordenador, salvo lo descrito arriba si activas la IA o Google Drive. La base **no está cifrada**: la protege tu sesión de Windows.
 Del IBAN se guardan una huella y los 4 últimos dígitos; de las tarjetas, solo los 4 últimos.
 
 ## Pruebas
@@ -106,5 +121,5 @@ Para cambiar el esquema, modifica los modelos y crea una migración. Revísala a
 | 5 | Análisis | Hecha |
 | 6 | Excel | Hecha; abierta sin errores en Excel 2007 |
 | 7 | Panel visual | Hecha |
-| 8 | Google Drive | |
+| 8 | Google Drive | Hecha; sin probar con una cuenta real |
 | 9 | Pruebas finales e instalador | |

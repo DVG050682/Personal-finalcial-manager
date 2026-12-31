@@ -1,6 +1,6 @@
 # Diseño
 
-Estado: validado el 31/12/2026. Fases 1 a 7 implementadas.
+Estado: validado el 31/12/2026. Fases 1 a 8 implementadas.
 
 ## 1. Análisis de los requisitos
 
@@ -30,17 +30,12 @@ finance       Totales, prorrateo, reparto, vínculos y recurrentes. Cálculo pur
 classification Reglas, anonimización y cliente de la IA. Lógica pura
 importing     Lectura de extractos, formatos y duplicados. Lógica pura: ni base de datos ni ventanas
 reports       Contenido de los informes por idioma y escritura en Excel. No toca la base de datos
+drive         Permiso de Google, llamadas a Drive y reglas de subida. No toca la base de datos
 i18n          Textos en JSON (es, en, zh). Lo usan ui y los informes
 ```
 
 `services`, `db` y `core` no importan PySide6 (hay una prueba que lo vigila), así que se prueban sin abrir ventanas.
 Los errores previstos son `AppError("clave", datos)`: llevan una clave de traducción, no un texto en un idioma concreto.
-
-Módulos previstos, que se crearán en su fase y no antes:
-
-| Módulo | Fase | Contenido |
-|---|---|---|
-| `pfm/drive` | 8 | OAuth y sincronización |
 
 ### Estructura de carpetas
 
@@ -249,6 +244,18 @@ importe, categoría, comercio). Todo informe suma hechos, así que pantallas y E
 - Los datos se leen al entrar. Cambiar un filtro recalcula en memoria.
 - Un mes sin movimientos queda en blanco, no a cero. Las variaciones comparan solo meses con datos en ambos años.
 - Los colores son fijos por significado (ingreso, gasto, ahorro, año anterior), nunca por posición, y siempre hay texto.
+
+## 5 septies. Google Drive
+
+- Biblioteca estándar, sin los paquetes de Google: son seis llamadas y evita unas cuantas dependencias.
+- Permiso `drive.file`, PKCE, `state` aleatorio y respuesta en `127.0.0.1` con un puerto libre. El permiso duradero va al
+  Administrador de credenciales; el temporal, solo en memoria.
+- Antes de subir se compara la versión de Drive (`headRevisionId`) con la que dejó el programa. Si no coincide, no se sustituye y
+  se pregunta. Drive no ofrece una escritura condicional: queda un margen de segundos entre comprobar y subir. Si coincidieran
+  dos cambios en él, el anterior sigue en el historial de versiones de Drive.
+- Lo creado lleva una marca privada (`appProperties`). Si se pierde la referencia local, se reconoce y no se duplica.
+- Un Excel modificado a mano en el ordenador no se sube.
+- Solo se reintenta lo que se puede repetir sin duplicar.
 
 ## 6. Riesgos técnicos
 

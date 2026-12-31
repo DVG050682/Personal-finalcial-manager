@@ -5,7 +5,10 @@ __pycache__/
 build/
 dist/
 
-# Datos financieros: nunca al repositorio
+# Datos financieros y credenciales: nunca al repositorio
+*.xlsx
+client_secret*.json
+credentials.json
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

@@ -11,6 +11,8 @@ from .categories_page import CategoriesPage
 from .classify_page import ClassifyPage
 from .analysis_page import AnalysisPage
 from .dashboard.page import DashboardPage
+from .drive_page import DrivePage
+from .drive_runner import DriveRunner
 from .home_page import HomePage
 from .import_page import ImportPage
 from .links_page import LinksPage
@@ -41,7 +43,7 @@ def apply_language(code: str) -> None:
 class MainWindow(QMainWindow):
     PAGES = (("home", HomePage), ("dashboard", DashboardPage), ("import", ImportPage), ("classify", ClassifyPage), ("movements", MovementsPage),
              ("links", LinksPage), ("payments", PaymentsPage), ("budgets", BudgetsPage), ("analysis", AnalysisPage),
-             ("reports", ReportsPage), ("accounts", AccountsPage), ("categories", CategoriesPage),
+             ("reports", ReportsPage), ("drive", DrivePage), ("accounts", AccountsPage), ("categories", CategoriesPage),
              ("backups", BackupsPage), ("settings", SettingsPage))
 
     def __init__(self, app: App):
@@ -50,6 +52,7 @@ class MainWindow(QMainWindow):
         self.ai = AIRunner(app)
         self.ai.finished.connect(self.on_ai)
         self.reports = ReportRunner(app)
+        self.drive = DriveRunner(app, self.reports)
         self.resize(1240, 760)
         self.setMinimumSize(860, 540)
         self.build("dashboard" if app.people.transaction_count() else "home")
@@ -61,9 +64,9 @@ class MainWindow(QMainWindow):
         self.nav.setObjectName("nav")
         self.nav.setFixedWidth(210)
         self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.pages = {}
+        self.pages, extra = {}, {"reports": (self.reports,), "drive": (self.drive,)}
         for name, factory in self.PAGES:
-            self.pages[name] = factory(self.app, self.reports) if factory is ReportsPage else factory(self.app)
+            self.pages[name] = factory(self.app, *extra.get(name, ()))
             self.nav.addItem(tr(f"nav.{name}"))
             self.stack.addWidget(self.pages[name])
         # Con un temporizador: la página que avisa no puede destruirse mientras atiende su propio botón.

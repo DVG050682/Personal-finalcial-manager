@@ -72,6 +72,7 @@ def main() -> int:
             app.settings.set("language", language())
         window = MainWindow(app)
         window.show()
+        window.drive.automatic()  # lo que quedara sin subir la última vez
         return qt.exec()
     finally:
         app.close()

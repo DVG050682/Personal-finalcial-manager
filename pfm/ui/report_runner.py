@@ -14,6 +14,7 @@ class ReportRunner(QObject):
     """Genera los Excel sin congelar la ventana."""
 
     changed = Signal()
+    updated = Signal()  # hay archivos nuevos
 
     def __init__(self, app: App):
         super().__init__()
@@ -52,3 +53,5 @@ class ReportRunner(QObject):
             log.warning("Informes: %s", type(e).__name__, exc_info=e)
             self.failed, self.message = True, error_text(e)
         self.changed.emit()
+        if not self.failed:
+            self.updated.emit()

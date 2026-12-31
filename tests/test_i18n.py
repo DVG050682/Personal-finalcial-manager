@@ -61,6 +61,6 @@ def test_languages():
 
 def test_layers():
     """Los datos y la lógica no dependen de la interfaz."""
-    for folder in ("core", "db", "services", "importing", "classification", "finance", "reports", "i18n"):
+    for folder in ("core", "db", "services", "importing", "classification", "finance", "reports", "drive", "i18n"):
         for file in (ROOT / "pfm" / folder).rglob("*.py"):
             assert not re.search(r"PySide6|\bui\b", file.read_text("utf-8")), file

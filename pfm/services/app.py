@@ -12,6 +12,7 @@ from .budgets import BudgetService
 from .calendar import CalendarService
 from .categories import CategoryService
 from .classification import ClassificationService
+from .drive import DriveService
 from .finance import FinanceService
 from .imports import ImportService
 from .links import LinkService
@@ -61,6 +62,7 @@ class App:
         self.calendar = CalendarService(db, self.recurring, self.movements)
         self.finance = FinanceService(db, self.settings)
         self.reports = ReportService(db, self.paths, self.settings, self.finance, self.budgets)
+        self.drive = DriveService(db, self.settings, self.reports)
         self.statements = StatementService(db)
         self.imports = ImportService(db, self.backups, self.statements, self.classification, self.connect)
         self.recurring.sync()
