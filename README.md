@@ -125,3 +125,8 @@ Con [Inno Setup](https://jrsoftware.org/isdl.php) instalado:
 
 Empaqueta el programa, lo comprueba ya empaquetado con datos inventados y, solo si todo va bien, deja el instalador en `dist\`.
 El número de versión sale de `pfm/__init__.py`.
+
+## Licencia
+
+El código de este proyecto se publica con licencia [MIT](LICENSE). Los componentes de terceros conservan la suya:
+PySide6 y Qt, por ejemplo, usan la LGPL 3.0. El instalador incluye sus textos en la carpeta `licencias`.
